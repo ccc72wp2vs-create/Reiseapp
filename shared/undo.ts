@@ -16,6 +16,7 @@ export function expenseBody(e: ExpenseDto) {
     splits: e.shares.map((s) => ({ travelerId: s.travelerId, value: s.shareMinor })),
     ...(e.fxSource !== 'identity' ? { fxRate: e.fxRate, fxSource: e.fxSource === 'provider' ? 'provider' : e.fxSource === 'cached' ? 'cached' : 'manual', fxDate: e.fxDate } : {}),
     notes: e.notes,
+    paidCash: !!e.paidCash,
   };
 }
 

@@ -27,6 +27,7 @@ import { t } from '../../i18n';
 import { http } from '../../lib/api';
 import { formatDate, formatDateShort, formatRate, money } from '../../lib/format';
 import { tripStore, useOnline } from '../../lib/store';
+import { CashCard } from './Cash';
 
 const ExpenseSheet = lazy(() => import('./ExpenseSheet'));
 const SettlementSheet = lazy(() => import('./SettlementSheet'));
@@ -162,6 +163,7 @@ function Wallet({ snap }: { snap: TripSnapshot }) {
             <div className="-mt-1 mb-4 empty:hidden [&>a]:mt-0">
               <MissingWalletHint snap={snap} />
             </div>
+            {!sel && <CashCard snap={snap} />}
             {next && !sel && (
               <div className="mb-3 flex items-center gap-3 rounded-[1.25rem] border border-line bg-surface p-3.5">
                 <span className="flex shrink-0 -space-x-2">

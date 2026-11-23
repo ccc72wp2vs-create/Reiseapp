@@ -23,6 +23,7 @@ export interface ExpenseCreateInput {
   fxSource?: 'manual' | 'cached' | 'provider';
   fxDate?: string | null;
   notes?: string | null;
+  paidCash?: boolean;
 }
 
 /** Throws (SplitError / Error) when the input would be rejected by the server. */
@@ -54,6 +55,7 @@ export function localExpense(id: string, tripId: string, baseCurrency: string, i
     bookingId: null,
     shares: shares.map((s) => ({ travelerId: s.travelerId, shareMinor: s.shareMinor, baseShareMinor: s.baseShareMinor, weight: s.weight })),
     payers: payers.map((p, i) => ({ ...p, baseAmountMinor: basePaid[i] })),
+    paidCash: !!input.paidCash,
     createdBy,
     // version 0 = not yet on the server ("wartet auf Sync")
     version: 0,

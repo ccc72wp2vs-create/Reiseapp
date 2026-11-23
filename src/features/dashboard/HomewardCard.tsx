@@ -6,6 +6,7 @@ import { homewardCheck } from '../../../shared/homeward';
 import type { TripSnapshot } from '../../../shared/types';
 import { cx } from '../../components/ui';
 import { t } from '../../i18n';
+import { money } from '../../lib/format';
 
 export default function HomewardCard({ snap, viewerTravelerId }: { snap: TripSnapshot; viewerTravelerId: string | null }) {
   const items = homewardCheck(snap, viewerTravelerId);
@@ -37,7 +38,10 @@ export default function HomewardCard({ snap, viewerTravelerId }: { snap: TripSna
                 <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border-2', i.done ? 'border-success bg-success text-white' : 'border-line-strong')}>
                   {i.done && <Check size={13} strokeWidth={3} />}
                 </span>
-                <span className={cx('flex-1 text-[14px]', i.done && 'text-text-3')}>{t.homeward.items[i.key](i.open)}</span>
+                <span className={cx('flex-1 text-[14px]', i.done && 'text-text-3')}>
+                  {i.key === 'cash' && i.amounts?.length ? t.cash.leftover(i.amounts.map((a) => money(a.minor, a.currency)).join(' + ')) : t.homeward.items[i.key](i.open)}
+                  {i.key === 'cash' && !i.done && <span className="block text-[12px] text-text-3">{t.cash.leftoverHint}</span>}
+                </span>
                 {!i.done && <ArrowRight size={16} className="shrink-0 text-text-3" />}
               </Link>
             </li>

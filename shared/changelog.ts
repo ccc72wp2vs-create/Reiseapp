@@ -20,6 +20,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.21.0',
+    date: '2026-11-23',
+    items: [
+      {
+        icon: 'wallet',
+        title: 'Bargeld im Blick',
+        text: 'In der Kasse trägt jede:r einmal ein, wie viel Bargeld da ist. Barausgaben ziehen es automatisch ab, Abheben und Tauschen kommen dazu – mit Hinweis, wenn es knapp wird.',
+        to: '/kasse',
+      },
+    ],
+  },
+  {
     version: '2.20.0',
     date: '2026-11-23',
     items: [

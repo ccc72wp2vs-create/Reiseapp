@@ -12,7 +12,7 @@ import type { ExpenseDto } from '../../../shared/types';
 import { useTrip } from '../../components/AppShell';
 import { MoneyField } from '../../components/inputs';
 import { toast } from '../../components/toast';
-import { Badge, Button, ConfirmDialog, Field, Input, Segmented, SelectField, Sheet, TextAreaField, TextField, cx } from '../../components/ui';
+import { Badge, Button, ConfirmDialog, Field, Input, Segmented, SelectField, Sheet, TextAreaField, TextField, Toggle, cx } from '../../components/ui';
 import { t } from '../../i18n';
 import { errorMessage, http } from '../../lib/api';
 import { formatDate, formatRate, money } from '../../lib/format';
@@ -22,6 +22,7 @@ import type { ExpenseCreateInput } from '../../../shared/offlineExpense';
 export { storedRateFor, suggestedRate, type SuggestedRate } from '../../lib/rates';
 import { storedRateFor, suggestedRate } from '../../lib/rates';
 import Comments from '../comments/Comments';
+import { cashBalances, cashHolders } from '../../../shared/cash';
 
 export interface SplitPreset {
   key: string;
@@ -62,6 +63,7 @@ export interface ExpensePrefill {
   category?: ExpenseCategory | null;
   payerId?: string | null;
   participantIds?: string[] | null;
+  paidCash?: boolean;
 }
 
 export default function ExpenseSheet({
@@ -111,6 +113,8 @@ export default function ExpenseSheet({
       rateSource: (expense ? (expense.fxSource === 'identity' ? 'manual' : expense.fxSource) : initialRate ? 'cached' : 'manual') as FxSource,
       rateDate: expense?.fxDate ?? (initialRate ? (sugg?.effectiveDate ?? null) : null),
       notes: expense?.notes ?? '',
+      // Local currency is usually paid in cash; card payments can switch it off.
+      paidCash: expense ? !!expense.paidCash : (pf?.paidCash ?? defaultCurrency !== base),
     };
   });
   const [error, setError] = useState<string | null>(null);
@@ -132,6 +136,10 @@ export default function ExpenseSheet({
   const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
   const amountMinor = form.amount.trim() ? parseAmount(form.amount, form.currency) : null;
+  const holders = useMemo(
+    () => (form.paidCash ? cashHolders(cashBalances(snap!.cashEvents ?? [], expenses), form.currency) : []),
+    [form.paidCash, form.currency, snap, expenses],
+  );
   const bookingMatch = useMemo(
     () =>
       bookingsMatchingExpense(
@@ -230,6 +238,7 @@ export default function ExpenseSheet({
       splits: form.participants.map((travelerId, i) => ({ travelerId, ...(form.method === 'equal' ? {} : { value: split.vals[i] as number }) })),
       ...(needsRate ? { fxRate: rateNorm!, fxSource: form.rateSource === 'cached' ? 'cached' : 'manual', fxDate: form.rateSource === 'cached' ? form.rateDate : form.date } : {}),
       notes: form.notes.trim() || null,
+      paidCash: form.paidCash,
     };
     if (!expense && !isOnline()) {
       // Offline: queue the new expense – it shows up in the wallet right away
@@ -472,6 +481,10 @@ export default function ExpenseSheet({
               </div>
             </div>
           )}
+
+          <div className="rounded-[1.25rem] border border-line bg-surface px-4 py-1">
+            <Toggle label={t.cash.paidCash} description={holders.length ? t.cash.holders(holders.map((h) => `${travelers.find((x) => x.id === h.travelerId)?.name ?? '?'} ${money(h.balanceMinor, form.currency)}`).join(' · ')) : undefined} checked={form.paidCash} onChange={(v) => set('paidCash', v)} />
+          </div>
 
           <Field label={quick ? t.wallet.forWhom : t.wallet.participants}>
             {presets.length > 1 && (

@@ -224,6 +224,8 @@ export interface ExpenseDto extends Versioned {
   shares: ExpenseShareDto[];
   /** Who paid how much (one or more travelers; sums to the total). */
   payers: ExpensePayerDto[];
+  /** Paid in cash (lowers the payers' cash on hand). */
+  paidCash?: boolean;
   createdBy: string | null;
 }
 
@@ -377,6 +379,21 @@ export interface TodoDto extends Versioned {
 
 export type CommentEntity = 'booking' | 'place' | 'activity' | 'expense';
 
+export interface CashEventDto {
+  id: string;
+  travelerId: string;
+  kind: 'withdraw' | 'exchange' | 'count';
+  currency: string;
+  amountMinor: number;
+  fromCurrency: string | null;
+  fromAmountMinor: number | null;
+  feeExpenseId: string | null;
+  date: string;
+  note: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
 export const AWARD_KEYS = ['haggler', 'planner', 'photographer', 'foodie', 'late'] as const;
 export type AwardKey = (typeof AWARD_KEYS)[number];
 export const APP_FEATURE_KEYS = ['wallet', 'plan', 'bookings', 'home', 'ideas', 'phrasebook', 'news', 'checkin', 'packing', 'todos', 'search', 'receipt'] as const;
@@ -436,6 +453,7 @@ export interface TripSnapshot {
   todos?: TodoDto[];
   comments?: CommentDto[];
   feedback?: TripFeedbackDto[];
+  cashEvents?: CashEventDto[];
   /** Server time of the snapshot (ISO). */
   syncedAt: string;
 }

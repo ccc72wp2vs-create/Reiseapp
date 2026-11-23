@@ -57,6 +57,7 @@ import { NewsBriefing, NewsHint, NewsSheet, useNews } from '../news/News';
 import { travelDay } from '../../../shared/travelday';
 import { bookingsToClarify } from '../../../shared/clarify';
 import HomewardCard from './HomewardCard';
+import { LowCashHint } from '../wallet/Cash';
 
 const ActivitySheet = lazy(() => import('../itinerary/ActivitySheet'));
 const ExpenseSheet = lazy(() => import('../wallet/ExpenseSheet'));
@@ -350,6 +351,7 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
         {tday && <TravelDayCard day={tday} />}
         {phase.phase === 'during' && newsStop && <NewsBriefing items={news} destinationId={newsStop.id} stopName={newsStop.name} onOpen={() => setNewsOpen(true)} />}
         <MissingWalletHint snap={snap} />
+        {phase.phase === 'during' && <LowCashHint snap={snap} travelerId={viewerTravelerId} />}
         {bookings
           .filter((b) => !viewerTravelerId || !b.travelerIds.length || b.travelerIds.includes(viewerTravelerId))
           .filter((b) => b.depositMinor && !b.expenseId && b.paymentStatus !== 'paid' && b.bookingStatus !== 'cancelled' && (!b.startDate || b.startDate <= addDaysToDate(today, 1)))

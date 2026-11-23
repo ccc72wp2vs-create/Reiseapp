@@ -6,8 +6,9 @@
 import { missingInWallet } from './costs';
 import { computeBalances, suggestSettlements } from './finance';
 import type { TripSnapshot } from './types';
+import { cashBalances } from './cash';
 
-export type HomewardKey = 'checkin' | 'unpaid' | 'wallet' | 'deposits' | 'balance' | 'todos' | 'packing';
+export type HomewardKey = 'checkin' | 'unpaid' | 'wallet' | 'deposits' | 'balance' | 'todos' | 'packing' | 'cash';
 
 export interface HomewardItem {
   key: HomewardKey;
@@ -15,6 +16,8 @@ export interface HomewardItem {
   /** Number of open things (0 when done). */
   open: number;
   to: string;
+  /** For 'cash': what is left, per currency. */
+  amounts?: { currency: string; minor: number }[];
 }
 
 const addDays = (d: string, n: number) => {
@@ -56,6 +59,13 @@ export function homewardCheck(snap: TripSnapshot, viewerTravelerId: string | nul
 
   const todos = (snap.todos ?? []).filter((x) => !x.done && (!viewerTravelerId || !x.assigneeTravelerId || x.assigneeTravelerId === viewerTravelerId));
   if ((snap.todos ?? []).length) items.push({ key: 'todos', done: !todos.length, open: todos.length, to: '/todos' });
+
+  if ((snap.cashEvents ?? []).length) {
+    const left = new Map<string, number>();
+    for (const b of cashBalances(snap.cashEvents ?? [], snap.expenses)) if (b.currency !== snap.trip.baseCurrency) left.set(b.currency, (left.get(b.currency) ?? 0) + Math.max(0, b.balanceMinor));
+    const amounts = [...left].filter(([, m]) => m > 0).map(([currency, minor]) => ({ currency, minor }));
+    items.push({ key: 'cash', done: !amounts.length, open: amounts.length, to: '/kasse', amounts });
+  }
 
   const packing = snap.packingItems ?? [];
   if (packing.length) {

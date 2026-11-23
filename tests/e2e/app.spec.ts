@@ -528,3 +528,29 @@ test('Reise abschließen: rate trip, stop, award, app question – shows up in t
   await page.goto('/app-feedback');
   await expect(page.getByText(/Reisekasse/).first()).toBeVisible();
 });
+
+test('Bargeld: count, cash expense lowers it, history shows both', async ({ page }, info) => {
+  await page.goto('/kasse');
+  const card = page.getByRole('region', { name: 'Bargeld' });
+  await card.getByRole('button', { name: /Zählen|Abgehoben/ }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Bargeld-Eintrag' });
+  await sheet.getByRole('radio', { name: 'Zählen' }).click();
+  await sheet.getByLabel('Gezählter Betrag').fill('100');
+  await sheet.getByLabel('Währung', { exact: true }).selectOption('EUR');
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(card.getByText('100,00 €').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Hinzufügen' }).click();
+  await page.getByRole('button', { name: /^Ausgabe erfassen/ }).click();
+  await page.getByLabel('Wofür?').fill(`Bar-Snack ${info.project.name}`);
+  await page.getByLabel('Betrag').fill('12');
+  await page.getByLabel('Währung').selectOption('EUR');
+  const cashToggle = page.getByRole('switch', { name: /Bar bezahlt/ }).or(page.getByRole('checkbox', { name: /Bar bezahlt/ }));
+  if (!(await cashToggle.isChecked())) await cashToggle.click({ force: true });
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(card.getByText('88,00 €').first()).toBeVisible();
+  await card.getByRole('button', { name: /^E2E 88,00 €/ }).click();
+  const hist = page.getByRole('dialog', { name: /Bargeld · / });
+  await expect(hist.getByText(`Bar-Snack ${info.project.name}`)).toBeVisible();
+  await expect(hist.getByText('Gezählt', { exact: true }).first()).toBeVisible();
+});

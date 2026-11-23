@@ -12,6 +12,7 @@ import {
   bookingDepositSchema,
   commentCreateSchema,
   feedbackSchema,
+  cashEventSchema,
   todoCreateSchema,
   todoUpdateSchema,
   bookingSyncExpenseSchema,
@@ -78,6 +79,7 @@ import { buildSnapshot } from '../services/trips';
 import type { AppContext, AppEnv } from '../types';
 import { versionQuery } from './trips';
 import * as feedback from '../services/feedback';
+import * as cash from '../services/cash';
 
 const r = new Hono<AppEnv>();
 r.use('/:tripId/*', loadTripAccess);
@@ -172,6 +174,44 @@ r.post('/:tripId/comments', async (c) => {
     .bind(id, t.tripId, input.entityType, input.entityId, currentUser(c).id, input.text, now)
     .run();
   return c.json({ comment: { id, ...input, userId: currentUser(c).id, authorName: currentUser(c).displayName, createdAt: now } }, 201);
+});
+
+// ---------------------------------------------------------------------------
+// Cash on hand
+// ---------------------------------------------------------------------------
+
+r.post('/:tripId/cash', async (c) => {
+  requireRole(c, 'editor');
+  const t = c.get('trip');
+  const input = await parseJson(c, cashEventSchema);
+  // ATM / exchange fee: a real personal cost of this traveler (not paid in cash).
+  let feeExpenseId: string | null = null;
+  if (input.feeMinor && input.kind !== 'count') {
+    const feeCurrency = input.kind === 'exchange' ? input.fromCurrency! : input.currency;
+    const rate = feeCurrency === t.baseCurrency ? null : await c.env.DB.prepare('SELECT rate FROM exchange_rates WHERE trip_id = ? AND currency = ? ORDER BY effective_date DESC LIMIT 1').bind(t.tripId, feeCurrency).first<{ rate: string }>();
+    if (feeCurrency !== t.baseCurrency && !rate) throw new ApiError('validation_failed', `Für die Gebühr fehlt ein Kurs ${feeCurrency} → ${t.baseCurrency}`);
+    const fee = await wallet.createExpense(c.env.DB, t.tripId, t.baseCurrency, currentUser(c).id, {
+      title: input.kind === 'exchange' ? 'Wechselgebühr' : 'Automatengebühr',
+      amountMinor: input.feeMinor,
+      currency: feeCurrency,
+      date: input.date,
+      category: 'other',
+      paidByTravelerId: input.travelerId,
+      splitMethod: 'equal',
+      splits: [{ travelerId: input.travelerId }],
+      ...(rate ? { fxRate: rate.rate, fxSource: 'cached' as const, fxDate: input.date } : {}),
+      notes: 'Automatisch aus dem Bargeld-Eintrag erstellt.',
+    });
+    feeExpenseId = fee.id;
+  }
+  const event = await cash.createCashEvent(c.env.DB, t.tripId, currentUser(c).id, input, feeExpenseId);
+  return c.json({ event }, 201);
+});
+
+r.delete('/:tripId/cash/:id', async (c) => {
+  requireRole(c, 'editor');
+  if (!(await cash.deleteCashEvent(c.env.DB, c.get('trip').tripId, c.req.param('id')))) throw new ApiError('not_found', 'Eintrag nicht gefunden');
+  return c.json({ ok: true });
 });
 
 /** "Reise abschließen": own feedback (upsert); members may give it, also viewers. */

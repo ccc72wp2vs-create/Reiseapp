@@ -69,6 +69,7 @@ export interface ExpenseInput extends FxInput {
   splitMethod: SplitMethod;
   splits: SplitInput[];
   notes?: string | null;
+  paidCash?: boolean;
 }
 
 /** Normalises payers: several payers must sum exactly to the total. */
@@ -152,8 +153,8 @@ export async function createExpense(
         .prepare(
           `INSERT INTO expenses (id, trip_id, title, amount_minor, currency, date, category, paid_by_traveler_id,
              split_method, fx_rate, fx_source, fx_date, base_amount_minor, notes, booking_id, created_by, version,
-             created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+             created_at, updated_at, paid_cash)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
         )
         .bind(
           id,
@@ -174,6 +175,7 @@ export async function createExpense(
           userId,
           now,
           now,
+          input.paidCash ? 1 : 0,
         ),
       ...splitInserts(db, id, shares),
       ...payerInserts(db, id, payerRows),
@@ -214,7 +216,7 @@ export async function updateExpense(
       .prepare(
         `UPDATE expenses SET title = ?, amount_minor = ?, currency = ?, date = ?, category = ?, paid_by_traveler_id = ?,
            split_method = ?, fx_rate = ?, fx_source = ?, fx_date = ?, base_amount_minor = ?, notes = ?,
-           version = ?, updated_at = ?
+           paid_cash = COALESCE(?, paid_cash), version = ?, updated_at = ?
          WHERE id = ? AND trip_id = ? AND version = ?`,
       )
       .bind(
@@ -230,6 +232,7 @@ export async function updateExpense(
         fx.date,
         baseAmount,
         input.notes ?? null,
+        input.paidCash === undefined ? null : input.paidCash ? 1 : 0,
         newVersion,
         now,
         id,
@@ -272,6 +275,7 @@ function expenseRowToDto(r: Row, shares: ExpenseDto['shares'], payers?: ExpenseD
     notes: (r.notes as string) ?? null,
     bookingId: (r.booking_id as string) ?? null,
     createdBy: (r.created_by as string) ?? null,
+    paidCash: !!r.paid_cash,
     shares,
   };
 }

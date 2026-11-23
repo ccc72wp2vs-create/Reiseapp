@@ -373,6 +373,8 @@ const expenseFields = {
   fxSource: z.enum(['manual', 'cached', 'provider']).optional(),
   fxDate: optDate,
   notes: optText(2000),
+  /** Paid in cash – lowers the payers' cash on hand. Omitted on update = unchanged. */
+  paidCash: z.boolean().optional(),
 };
 export const expenseCreateSchema = z.object({ ...expenseFields, id: id.optional() });
 export const expenseUpdateSchema = z.object(expenseFields).extend({ version });
@@ -588,3 +590,24 @@ export const feedbackSchema = z.object({
     })
     .optional(),
 });
+
+// ---------------------------------------------------------------------------
+// Cash on hand
+// ---------------------------------------------------------------------------
+
+export const cashEventSchema = z
+  .object({
+    travelerId: id,
+    kind: z.enum(['withdraw', 'exchange', 'count']),
+    currency,
+    /** withdraw/exchange: amount received; count: amount counted (may be 0). */
+    amountMinor: z.number().int().min(0).max(1e13),
+    fromCurrency: currency.optional(),
+    fromAmountMinor: z.number().int().min(1).max(1e13).optional(),
+    date: dateStr,
+    note: optText(300),
+    /** Optional ATM / exchange fee – booked as a personal expense of the traveler. */
+    feeMinor: z.number().int().min(1).max(1e13).optional(),
+  })
+  .refine((v) => v.kind === 'count' || v.amountMinor > 0, { message: 'Betrag fehlt', path: ['amountMinor'] })
+  .refine((v) => v.kind !== 'exchange' || (v.fromCurrency && v.fromAmountMinor && v.fromCurrency !== v.currency), { message: 'Getauschte Währung und Betrag angeben', path: ['fromAmountMinor'] });
