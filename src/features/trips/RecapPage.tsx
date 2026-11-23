@@ -11,6 +11,7 @@ import { toast } from '../../components/toast';
 import { Button, Card, SectionTitle, Skeleton } from '../../components/ui';
 import { t } from '../../i18n';
 import { formatRange, money } from '../../lib/format';
+import FeedbackResults from '../feedback/FeedbackResults';
 
 export default function RecapPage() {
   const { snap } = useTrip();
@@ -45,6 +46,7 @@ function Stat({ icon, value, label }: { icon: ReactNode; value: string; label: s
 }
 
 function Recap({ snap }: { snap: TripSnapshot }) {
+  const { user } = useTrip();
   const { trip, destinations, bookings, travelers } = snap;
   const base = trip.baseCurrency;
   const probe = destinationOn(destinations, todayIn(trip.homeTimezone)).current ?? destinations[0];
@@ -184,6 +186,8 @@ function Recap({ snap }: { snap: TripSnapshot }) {
             </Card>
           </>
         )}
+
+        <FeedbackResults snap={snap} userId={user?.id ?? null} />
 
         <div className="mt-6">
           <Button block icon={<Share2 size={18} />} onClick={() => void share()}>

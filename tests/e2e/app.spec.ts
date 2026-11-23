@@ -505,3 +505,26 @@ test('wallet: expense entered offline shows up at once and syncs later', async (
   await page.reload();
   await expect(page.getByText(title)).toBeVisible();
 });
+
+test('Reise abschließen: rate trip, stop, award, app question – shows up in the recap', async ({ page }) => {
+  await page.goto('/abschluss');
+  await page.getByRole('radiogroup', { name: 'Gesamtbewertung' }).getByRole('radio', { name: '5 Sterne' }).click();
+  await page.getByLabel('Ein Satz zur Reise').fill('Traumreise mit den Besten');
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('radiogroup', { name: 'Krabi', exact: true }).getByRole('radio', { name: '4 Sterne' }).click();
+  await page.getByRole('radio', { name: 'Länger' }).first().click();
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByLabel('Bestes Essen').fill('Khao Soi');
+  await page.getByLabel('Hat am besten gehandelt').selectOption({ label: 'E2E' });
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByText(/Diese drei Fragen sieht nur/)).toBeVisible();
+  await page.getByRole('button', { name: 'Reisekasse' }).click();
+  await page.getByRole('radio', { name: 'Ja' }).click();
+  await page.getByRole('button', { name: 'Abschließen' }).click();
+  await expect(page).toHaveURL(/rueckblick/);
+  await expect(page.getByText('„Traumreise mit den Besten“').first()).toBeVisible();
+  await expect(page.getByText('Khao Soi').first()).toBeVisible();
+  await expect(page.getByText('Hat am besten gehandelt')).toBeVisible();
+  await page.goto('/app-feedback');
+  await expect(page.getByText(/Reisekasse/).first()).toBeVisible();
+});

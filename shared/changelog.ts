@@ -20,6 +20,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.20.0',
+    date: '2026-11-23',
+    items: [
+      {
+        icon: 'sparkles',
+        title: 'Reise abschließen',
+        text: 'Am Ende der Reise in einer Minute bewerten: Sterne, Lieblingsstation, bestes Essen, schönster Moment und Reise-Awards – alles landet im Rückblick.',
+        to: '/abschluss',
+      },
+    ],
+  },
+  {
     version: '2.19.0',
     date: '2026-11-21',
     items: [

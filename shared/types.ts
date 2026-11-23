@@ -377,6 +377,36 @@ export interface TodoDto extends Versioned {
 
 export type CommentEntity = 'booking' | 'place' | 'activity' | 'expense';
 
+export const AWARD_KEYS = ['haggler', 'planner', 'photographer', 'foodie', 'late'] as const;
+export type AwardKey = (typeof AWARD_KEYS)[number];
+export const APP_FEATURE_KEYS = ['wallet', 'plan', 'bookings', 'home', 'ideas', 'phrasebook', 'news', 'checkin', 'packing', 'todos', 'search', 'receipt'] as const;
+export type AppFeatureKey = (typeof APP_FEATURE_KEYS)[number];
+export type StayVerdict = 'longer' | 'right' | 'shorter';
+
+/** "Reise abschließen" – visible to all members of the trip. */
+export interface TripFeedbackDto {
+  userId: string;
+  authorName: string | null;
+  rating: number | null;
+  comment: string | null;
+  stops: Record<string, { stars: number | null; stay: StayVerdict | null }>;
+  highlights: { food?: string; moment?: string; never?: string };
+  awards: Partial<Record<AwardKey, string>>;
+  /** True when this person also answered the app questions (content: owner only). */
+  answeredApp: boolean;
+  updatedAt: string;
+}
+
+/** App survey answers – only the trip owner can read them. */
+export interface AppFeedbackDto {
+  userId: string;
+  authorName: string | null;
+  helpful: AppFeatureKey[];
+  missing: string | null;
+  again: 'yes' | 'maybe' | 'no' | null;
+  updatedAt: string;
+}
+
 export interface CommentDto {
   id: string;
   entityType: CommentEntity;
@@ -405,6 +435,7 @@ export interface TripSnapshot {
   packingItems: PackingItemDto[];
   todos?: TodoDto[];
   comments?: CommentDto[];
+  feedback?: TripFeedbackDto[];
   /** Server time of the snapshot (ISO). */
   syncedAt: string;
 }

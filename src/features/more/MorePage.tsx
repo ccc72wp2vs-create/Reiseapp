@@ -1,4 +1,4 @@
-import { Briefcase, ChevronRight, CloudOff, Download, FlaskConical, Languages, Lightbulb, ListTodo, Luggage, Search, Wand2, Map, Settings, Siren, Receipt, Smartphone, Sparkles, Ticket, Trash2, Users } from 'lucide-react';
+import { Briefcase, ChevronRight, CloudOff, Download, FlaskConical, Languages, Lightbulb, ListTodo, Luggage, MessageSquareHeart, Search, Star, Wand2, Map, Settings, Siren, Receipt, Smartphone, Sparkles, Ticket, Trash2, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { WhatsNewSheet } from '../../components/WhatsNew';
@@ -28,7 +28,7 @@ function Row({ to, icon, label, hint, onClick }: { to?: string; icon: ReactNode;
 }
 
 export default function MorePage() {
-  const { snap } = useTrip();
+  const { snap, isOwner } = useTrip();
   const { trips } = useTrips();
   const online = useOnline();
   const [offlineOpen, setOfflineOpen] = useState(false);
@@ -65,6 +65,8 @@ export default function MorePage() {
           <Row to="/todos" icon={<ListTodo size={19} />} label={t.todos.title} hint={snap?.todos?.length ? t.todos.hint((snap.todos ?? []).filter((x) => !x.done).length, 0) : t.todos.quickHint} />
           <Row to="/plan?ansicht=ideen" icon={<Lightbulb size={19} />} label={t.ideas.moreRow} hint={t.ideas.moreHint} />
           <Row to="/buchungen" icon={<Ticket size={19} />} label={t.bookings.title} hint={snap ? `${snap.bookings.length}` : undefined} />
+          <Row to="/abschluss" icon={<Star size={19} />} label={t.feedback.moreRow} hint={t.feedback.moreHint} />
+          {isOwner && <Row to="/app-feedback" icon={<MessageSquareHeart size={19} />} label={t.feedback.appTitle} hint={t.feedback.appRowHint} />}
           <Row to="/rueckblick" icon={<Sparkles size={19} />} label={t.recap.title} hint={t.recap.share} />
           <Row to="/abrechnung" icon={<Receipt size={19} />} label={t.report.title} hint={t.report.hintRow} />
           {phraseLang && <Row to="/sprache" icon={<Languages size={19} />} label={`${t.phrasebook.titleGeneric}: ${LANG_NAMES[phraseLang]}`} hint={t.phrasebook.eyebrow} />}

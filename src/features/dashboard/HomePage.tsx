@@ -12,6 +12,7 @@ import {
   Sparkles,
   Languages,
   Search,
+  Star,
   Lock,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -360,6 +361,19 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
             </Link>
           ))}
         {phase.phase === 'during' && phase.daysRemaining <= 2 && <HomewardCard snap={snap} viewerTravelerId={viewerTravelerId} />}
+        {((phase.phase === 'during' && phase.daysRemaining === 0) || phase.phase === 'after') && !(snap.feedback ?? []).some((f) => f.userId === user?.id) && (
+          <Link to="/abschluss" className="mt-3 flex items-center gap-3 rounded-[1.25rem] border border-accent/30 bg-accent-soft p-4">
+            <Star size={20} className="shrink-0 text-accent" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">{t.feedback.homeTitle}</span>
+              <span className="block text-[13px] text-text-2">
+                {t.feedback.homeText}
+                {(snap.feedback ?? []).length > 0 && ` · ${t.feedback.homeOthers((snap.feedback ?? []).length)}`}
+              </span>
+            </span>
+            <ArrowRight size={18} className="shrink-0 text-accent" />
+          </Link>
+        )}
         {((phase.phase === 'during' && phase.daysRemaining === 3) || phase.phase === 'after') && snap.expenses.length > 0 && (
           <Link to="/abrechnung" className="mt-3 flex items-center gap-3 rounded-[1.25rem] border border-accent/30 bg-accent-soft p-4">
             <Receipt size={20} className="shrink-0 text-accent" />

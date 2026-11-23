@@ -16,6 +16,7 @@ import { attachTravelers } from './bookings';
 import { attachVotes } from './votes';
 import { listDeposits } from './deposits';
 import { listDocuments } from './documents';
+import { listFeedback } from './feedback';
 
 type Row = Record<string, unknown>;
 
@@ -202,7 +203,7 @@ export async function buildSnapshot(
       listDocuments(db, tripId),
       listVisiblePacking(db, tripId, userId),
     ]);
-  const [todos, comments] = await Promise.all([listEntities<TodoDto>(db, todoSpec, tripId), listComments(db, tripId)]);
+  const [todos, comments, feedback] = await Promise.all([listEntities<TodoDto>(db, todoSpec, tripId), listComments(db, tripId), listFeedback(db, tripId)]);
   return {
     trip,
     members,
@@ -220,6 +221,7 @@ export async function buildSnapshot(
     packingItems: packing.items,
     todos,
     comments,
+    feedback,
     syncedAt: nowIso(),
   };
 }

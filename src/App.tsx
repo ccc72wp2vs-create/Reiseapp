@@ -29,6 +29,8 @@ const SettlementReportPage = lazy(() => import('./features/wallet/SettlementRepo
 const TodosPage = lazy(() => import('./features/todos/TodosPage'));
 const SearchPage = lazy(() => import('./features/search/SearchPage'));
 const DataCarePage = lazy(() => import('./features/datacare/DataCarePage'));
+const FeedbackPage = lazy(() => import('./features/feedback/FeedbackPage'));
+const AppFeedbackPage = lazy(() => import('./features/feedback/AppFeedbackPage'));
 const PhrasebookPage = lazy(() => import('./features/phrasebook/PhrasebookPage'));
 
 function PageFallback() {
@@ -129,6 +131,8 @@ const router = createBrowserRouter([
           { path: 'todos', element: <TodosPage /> },
           { path: 'suche', element: <SearchPage /> },
           { path: 'datenpflege', element: <DataCarePage /> },
+          { path: 'abschluss', element: <FeedbackPage /> },
+          { path: 'app-feedback', element: <AppFeedbackPage /> },
           { path: 'sprache', element: <PhrasebookPage /> },
           { path: 'thai', element: <Navigate to="/sprache" replace /> },
           { path: '*', element: <NotFoundPage /> },

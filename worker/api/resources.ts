@@ -11,6 +11,7 @@ import {
   bookingToExpenseSchema,
   bookingDepositSchema,
   commentCreateSchema,
+  feedbackSchema,
   todoCreateSchema,
   todoUpdateSchema,
   bookingSyncExpenseSchema,
@@ -76,6 +77,7 @@ import * as maps from '../services/maps';
 import { buildSnapshot } from '../services/trips';
 import type { AppContext, AppEnv } from '../types';
 import { versionQuery } from './trips';
+import * as feedback from '../services/feedback';
 
 const r = new Hono<AppEnv>();
 r.use('/:tripId/*', loadTripAccess);
@@ -170,6 +172,19 @@ r.post('/:tripId/comments', async (c) => {
     .bind(id, t.tripId, input.entityType, input.entityId, currentUser(c).id, input.text, now)
     .run();
   return c.json({ comment: { id, ...input, userId: currentUser(c).id, authorName: currentUser(c).displayName, createdAt: now } }, 201);
+});
+
+/** "Reise abschließen": own feedback (upsert); members may give it, also viewers. */
+r.put('/:tripId/feedback', async (c) => {
+  const t = c.get('trip');
+  await feedback.saveFeedback(c.env.DB, t.tripId, currentUser(c).id, await parseJson(c, feedbackSchema));
+  return c.json({ feedback: await feedback.listFeedback(c.env.DB, t.tripId) });
+});
+
+/** App survey answers – trip owner only. */
+r.get('/:tripId/feedback/app', async (c) => {
+  requireRole(c, 'owner');
+  return c.json({ items: await feedback.listAppFeedback(c.env.DB, c.get('trip').tripId) });
 });
 
 /** Own comments only (owners may remove any). */

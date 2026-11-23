@@ -567,3 +567,24 @@ export const googleDistanceSchema = z.object({
 });
 
 export const googleUiLoadsSchema = z.object({ count: z.number().int().min(1).max(10) });
+
+// ---------------------------------------------------------------------------
+// Trip feedback ("Reise abschließen")
+// ---------------------------------------------------------------------------
+
+const stars = z.number().int().min(1).max(5).nullable();
+const shortText = z.string().trim().max(300).optional();
+export const feedbackSchema = z.object({
+  rating: stars.optional(),
+  comment: optText(500),
+  stops: z.record(id, z.object({ stars: stars.optional().default(null), stay: z.enum(['longer', 'right', 'shorter']).nullable().optional().default(null) })).optional(),
+  highlights: z.object({ food: shortText, moment: shortText, never: shortText }).optional(),
+  awards: z.partialRecord(z.enum(['haggler', 'planner', 'photographer', 'foodie', 'late']), id).optional(),
+  app: z
+    .object({
+      helpful: z.array(z.enum(['wallet', 'plan', 'bookings', 'home', 'ideas', 'phrasebook', 'news', 'checkin', 'packing', 'todos', 'search', 'receipt'])).max(3).default([]),
+      missing: optText(1000),
+      again: z.enum(['yes', 'maybe', 'no']).nullable().optional(),
+    })
+    .optional(),
+});
