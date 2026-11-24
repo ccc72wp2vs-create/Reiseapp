@@ -428,7 +428,7 @@ test('after an update "Neu in TRAVIO" appears once', async ({ page }) => {
   await page.reload();
   const sheet = page.getByRole('dialog', { name: 'Neu in TRAVIO' });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByText('Ein „+“ für alles')).toBeVisible();
+  await expect(sheet.getByText('Bargeld im Blick')).toBeVisible();
   await sheet.getByRole('button', { name: 'Alles klar' }).click();
   await expect(sheet).toBeHidden();
   await page.reload();
