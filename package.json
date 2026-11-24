@@ -1,7 +1,7 @@
 {
   "name": "travio",
   "private": true,
-  "version": "2.21.2",
+  "version": "2.22.0",
   "type": "module",
   "description": "TRAVIO – persönlicher Reisebegleiter (PWA auf Cloudflare Workers)",
   "scripts": {

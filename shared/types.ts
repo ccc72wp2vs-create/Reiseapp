@@ -126,6 +126,8 @@ export interface ActivityDto extends Versioned {
   sortOrder: number;
   createdBy: string | null;
   updatedBy: string | null;
+  /** Who takes part; null or empty = everyone. */
+  travelerIds?: string[] | null;
 }
 
 export interface PlaceDto extends Versioned {

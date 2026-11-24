@@ -20,6 +20,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.22.0',
+    date: '2026-11-24',
+    items: [
+      {
+        icon: 'route',
+        title: 'Wer ist dabei?',
+        text: 'Aktivitäten im Tagesplan können nur für einzelne Personen gelten. Mit „Ich“ oder „Wir zwei“ seht ihr nur euren eigenen Plan – gleichzeitige Programme gelten als „Parallel“, nicht als Konflikt.',
+        to: '/plan',
+      },
+    ],
+  },
+  {
     version: '2.21.0',
     date: '2026-11-23',
     items: [

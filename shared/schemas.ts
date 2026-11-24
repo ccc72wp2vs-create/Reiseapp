@@ -224,6 +224,8 @@ const activityFields = {
   notes: optText(4000),
   placeId: id.nullable().optional(),
   googlePlaceId: googlePlaceIdSchema.nullable().optional(),
+  /** Who takes part; null/omitted = everyone. */
+  travelerIds: z.array(id).max(50).nullable().optional(),
 };
 export const activityCreateSchema = z.object({
   ...activityFields,

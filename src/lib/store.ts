@@ -198,6 +198,7 @@ const DEFAULTS: Record<SyncEntity, Record<string, unknown>> = {
     completed: false,
     notes: null,
     placeId: null,
+    travelerIds: null,
     sortOrder: 9999,
     createdBy: null,
     updatedBy: null,

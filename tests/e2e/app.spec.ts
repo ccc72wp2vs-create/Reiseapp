@@ -576,3 +576,38 @@ test('Bargeld knapp: hint on home can be dismissed and stays hidden', async ({ p
   await page.locator('h1').first().waitFor();
   await expect(page.getByText(/Dein Bargeld wird knapp/)).toHaveCount(0);
 });
+
+test('Tagesplan: participants, "Ich" filter hides others, parallel badge, expense prefilled', async ({ page }, info) => {
+  const p = info.project.name;
+  // own day per project – both runs share one database
+  await page.goto(`/plan?tag=${p === 'iphone' ? '2026-11-14' : '2026-11-15'}`);
+  // activity only for "Reisende:r 2"
+  await page.getByRole('button', { name: 'Aktivität hinzufügen' }).first().click();
+  await page.getByLabel('Titel').fill(`Tauchen ${p}`);
+  await page.getByRole('textbox', { name: /^Beginn/ }).fill('09:00');
+  await page.getByRole('textbox', { name: /^Ende/ }).fill('12:00');
+  await page.getByRole('dialog').getByRole('button', { name: 'Reisende:r 2', exact: true }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  // parallel activity only for me
+  await page.getByRole('button', { name: 'Aktivität hinzufügen' }).first().click();
+  await page.getByLabel('Titel').fill(`Markt ${p}`);
+  await page.getByRole('textbox', { name: /^Beginn/ }).fill('10:00');
+  await page.getByRole('textbox', { name: /^Ende/ }).fill('11:00');
+  await page.getByRole('dialog').getByRole('button', { name: 'Nur ich' }).click();
+  await page.getByRole('textbox', { name: /^Geschätzte Kosten/ }).fill('20');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  const dive = page.getByRole('button', { name: new RegExp(`Tauchen ${p}`) });
+  await expect(dive).toBeVisible();
+  await expect(dive.getByText('Parallel')).toBeVisible();
+  await expect(dive.getByText('Reisende:r 2')).toBeVisible();
+
+  await page.getByRole('radiogroup', { name: 'Wessen Plan?' }).getByRole('radio', { name: 'Ich' }).click();
+  await expect(page.getByText(`Tauchen ${p}`)).toHaveCount(0);
+  await expect(page.getByText(`Markt ${p}`)).toBeVisible();
+
+  await page.getByRole('button', { name: new RegExp(`Markt ${p}`) }).click();
+  await page.getByRole('button', { name: 'Als Ausgabe erfassen' }).click();
+  await expect(page.getByLabel('Betrag')).toHaveValue(/20/);
+  await page.getByRole('radiogroup', { name: 'Wessen Plan?' }).getByRole('radio', { name: 'Alle' }).evaluate(() => localStorage.setItem('travio.planWho', 'all'));
+});

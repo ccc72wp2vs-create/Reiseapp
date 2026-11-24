@@ -190,6 +190,40 @@ export function bookingMismatches(destinations: readonly DestinationDto[], booki
 }
 
 /** IDs of activities whose time ranges overlap within the same day. */
+/** Does this activity include the traveler? (no participants set = everyone) */
+export const activityIncludes = (a: Pick<ActivityDto, 'travelerIds'>, travelerId: string | null): boolean =>
+  !travelerId || !a.travelerIds?.length || a.travelerIds.includes(travelerId);
+
+/** Visible for a selection of people (null = everyone): someone of them takes part. */
+export const activityVisibleFor = (a: Pick<ActivityDto, 'travelerIds'>, ids: readonly string[] | null): boolean =>
+  !ids || !a.travelerIds?.length || a.travelerIds.some((id) => ids.includes(id));
+
+/** Do two activities share at least one person? (everyone ∩ anyone = yes) */
+export function shareTravelers(a: Pick<ActivityDto, 'travelerIds'>, b: Pick<ActivityDto, 'travelerIds'>): boolean {
+  if (!a.travelerIds?.length || !b.travelerIds?.length) return true;
+  return a.travelerIds.some((id) => b.travelerIds!.includes(id));
+}
+
+/** Same time, different people: a parallel programme, not a conflict. */
+export function parallelActivities(activities: readonly ActivityDto[]): Set<string> {
+  const out = new Set<string>();
+  const timed = activities.filter((a) => a.startTime && a.bookingStatus !== 'cancelled');
+  for (let i = 0; i < timed.length; i++)
+    for (let j = i + 1; j < timed.length; j++) {
+      const a = timed[i];
+      const b = timed[j];
+      if (a.date !== b.date || shareTravelers(a, b)) continue;
+      const aEnd = a.endTime ?? a.startTime!;
+      const bEnd = b.endTime ?? b.startTime!;
+      if ((a.startTime! < bEnd && b.startTime! < aEnd) || a.startTime === b.startTime) {
+        out.add(a.id);
+        out.add(b.id);
+      }
+    }
+  return out;
+}
+
+/** Time overlaps for the SAME person(s) – real conflicts. */
 export function overlappingActivities(activities: readonly ActivityDto[]): Set<string> {
   const out = new Set<string>();
   const timed = activities.filter((a) => a.startTime && a.bookingStatus !== 'cancelled');
@@ -202,7 +236,7 @@ export function overlappingActivities(activities: readonly ActivityDto[]): Set<s
       const bEnd = b.endTime ?? b.startTime!;
       const overlap = a.startTime! < bEnd && b.startTime! < aEnd;
       const same = a.startTime === b.startTime;
-      if (overlap || same) {
+      if ((overlap || same) && shareTravelers(a, b)) {
         out.add(a.id);
         out.add(b.id);
       }

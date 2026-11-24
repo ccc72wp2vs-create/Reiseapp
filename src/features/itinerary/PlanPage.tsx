@@ -1,7 +1,7 @@
 import { AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Check, ChevronDown, CloudUpload, Lightbulb, MapPin, Navigation, Plus } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { bookingsOnDate, destinationForDate, destinationOn, diffDays, eachDate, overlappingActivities, todayIn } from '../../../shared/trip';
+import { bookingsOnDate, destinationForDate, destinationOn, diffDays, eachDate, overlappingActivities, activityVisibleFor, parallelActivities, todayIn } from '../../../shared/trip';
 import type { ActivityDto, TripSnapshot } from '../../../shared/types';
 import { ACTIVITY_CATEGORIES, type ActivityCategory } from '../../../shared/constants';
 import { toast } from '../../components/toast';
@@ -14,6 +14,7 @@ import { bookingTimeLabel } from '../../lib/bookingLabels';
 import { formatDateShort, formatDayNum, formatLongDate, formatMonthShort, formatTime, formatWeekday, money, tzLabel } from '../../lib/format';
 import { appleMapsUrl, googleMapsUrl, hasMapTarget } from '../../lib/maps';
 import { tripStore, usePendingIds } from '../../lib/store';
+import { WhoDots } from '../../components/WhoPicker';
 
 const ActivitySheet = lazy(() => import('./ActivitySheet'));
 const IdeasPanel = lazy(() => import('../explore/ExplorePage').then((m) => ({ default: m.IdeasPanel })));
@@ -45,6 +46,27 @@ function Plan({ snap }: { snap: TripSnapshot }) {
   }, [trip.startDate, trip.endDate, activities]);
   const selected = params.get('tag') && days.includes(params.get('tag')!) ? params.get('tag')! : days.includes(today) ? today : days[0];
   const [mode, setMode] = useState<'day' | 'all'>('day');
+  const { me } = useTrip();
+  const meT = snap.travelers.find((x) => x.id === me?.id) ?? null;
+  const partner = meT?.partnerId && snap.travelers.some((x) => x.id === meT.partnerId) ? meT.partnerId : null;
+  const [whoMode, setWhoModeState] = useState<'all' | 'me' | 'us'>(() => {
+    try {
+      const v = localStorage.getItem('travio.planWho');
+      return v === 'me' || v === 'us' ? v : 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  const setWhoMode = (v: 'all' | 'me' | 'us') => {
+    setWhoModeState(v);
+    try {
+      localStorage.setItem('travio.planWho', v);
+    } catch {
+      /* ignore */
+    }
+  };
+  const effectiveWho = !meT ? 'all' : whoMode === 'us' && !partner ? 'me' : whoMode;
+  const who: string[] | null = effectiveWho === 'all' ? null : effectiveWho === 'me' ? [meT!.id] : [meT!.id, partner!];
   const [editing, setEditing] = useState<ActivityDto | null>(null);
   const [creating, setCreating] = useState(false);
   const stripRef = useRef<HTMLDivElement>(null);
@@ -91,6 +113,19 @@ function Plan({ snap }: { snap: TripSnapshot }) {
             ]}
           />
         )}
+        {view === 'days' && meT && snap.travelers.length > 1 && (
+          <Segmented
+            className="mt-3"
+            value={effectiveWho}
+            onChange={setWhoMode}
+            label={t.who.filter}
+            options={[
+              { value: 'all', label: t.who.filterAll },
+              { value: 'me', label: t.who.filterMe },
+              ...(partner ? [{ value: 'us' as const, label: t.who.filterUs }] : []),
+            ]}
+          />
+        )}
       </PageHeader>
 
       {view === 'ideas' ? (
@@ -101,7 +136,7 @@ function Plan({ snap }: { snap: TripSnapshot }) {
         <>
           <div ref={stripRef} className="no-scrollbar relative mt-4 flex snap-x gap-2 overflow-x-auto px-safe pb-2" role="tablist" aria-label={t.plan.title}>
             {days.map((d, i) => {
-              const count = activities.filter((a) => a.date === d).length + bookingsOnDate(bookings, d).length;
+              const count = activities.filter((a) => a.date === d && activityVisibleFor(a, who)).length + bookingsOnDate(bookings, d).length;
               const active = d === selected;
               const isToday = d === today;
               return (
@@ -125,10 +160,10 @@ function Plan({ snap }: { snap: TripSnapshot }) {
               );
             })}
           </div>
-          <DayView snap={snap} date={selected} dayIndex={days.indexOf(selected)} today={today} onEdit={setEditing} onAdd={() => setCreating(true)} />
+          <DayView snap={snap} date={selected} dayIndex={days.indexOf(selected)} today={today} who={who} onEdit={setEditing} onAdd={() => setCreating(true)} />
         </>
       ) : (
-        <AllDays snap={snap} days={days} today={today} onSelect={(d) => {
+        <AllDays snap={snap} days={days} today={today} who={who} onSelect={(d) => {
           select(d);
           setMode('day');
         }} />
@@ -147,6 +182,7 @@ function DayView({
   date,
   dayIndex,
   today,
+  who,
   onEdit,
   onAdd,
 }: {
@@ -154,17 +190,20 @@ function DayView({
   date: string;
   dayIndex: number;
   today: string;
+  who: string[] | null;
   onEdit: (a: ActivityDto) => void;
   onAdd: () => void;
 }) {
   const { canEdit } = useTrip();
   const pendingIds = usePendingIds();
   const { trip, destinations, activities, bookings, places, members } = snap;
-  const dayActs = activities.filter((a) => a.date === date).sort((a, b) => a.sortOrder - b.sortOrder);
+  const allDayActs = activities.filter((a) => a.date === date).sort((a, b) => a.sortOrder - b.sortOrder);
+  const dayActs = allDayActs.filter((a) => activityVisibleFor(a, who));
+  const parallel = parallelActivities(allDayActs);
   const dayBookings = bookingsOnDate(bookings, date);
   const dest = destinationForDate(destinations, date);
   const where = destinationOn(destinations, date);
-  const conflicts = overlappingActivities(dayActs);
+  const conflicts = overlappingActivities(allDayActs);
   const outside = date < trip.startDate || date > trip.endDate;
   const ids = dayActs.map((a) => a.id);
   const memberName = (id: string | null) => members.find((m) => m.userId === id)?.displayName;
@@ -230,7 +269,7 @@ function DayView({
         ) : (
           <SortableList
             items={dayActs}
-            disabled={!canEdit}
+            disabled={!canEdit || !!who}
             onReorder={(order) => tripStore.activities.reorder(date, order)}
             renderItem={(a, handle, i) => {
               const place = places.find((p) => p.id === a.placeId);
@@ -267,6 +306,11 @@ function DayView({
                     </div>
                     <p className={cx('mt-0.5 text-[16px] font-semibold leading-snug', a.completed && 'text-text-3 line-through')}>{a.title}</p>
                     {(a.locationName || place) && <p className="mt-0.5 truncate text-[13px] text-text-2">{a.locationName ?? place?.name}</p>}
+                    {a.travelerIds?.length ? (
+                      <div className="mt-1">
+                        <WhoDots travelers={snap.travelers} ids={a.travelerIds} />
+                      </div>
+                    ) : null}
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {a.bookingStatus !== 'planned' && <Badge tone={a.bookingStatus === 'booked' ? 'success' : a.bookingStatus === 'cancelled' ? 'danger' : 'warn'}>{t.bookingStatus[a.bookingStatus]}</Badge>}
                       {a.estCostMinor != null && a.currency && <Badge>≈ {money(a.estCostMinor, a.currency)}</Badge>}
@@ -275,6 +319,7 @@ function DayView({
                           {t.conflicts.timeOverlap}
                         </Badge>
                       )}
+                      {!conflicts.has(a.id) && parallel.has(a.id) && <Badge tone="info">{t.who.parallel}</Badge>}
                     </div>
                     {a.updatedBy && memberName(a.updatedBy) && members.length > 1 && (
                       <p className="mt-1.5 text-[11px] text-text-3">
@@ -341,12 +386,12 @@ function DayView({
   );
 }
 
-function AllDays({ snap, days, today, onSelect }: { snap: TripSnapshot; days: string[]; today: string; onSelect: (d: string) => void }) {
+function AllDays({ snap, days, today, who, onSelect }: { snap: TripSnapshot; days: string[]; today: string; who: string[] | null; onSelect: (d: string) => void }) {
   const { destinations, activities, bookings } = snap;
   return (
     <ol className="relative mt-6 px-safe">
       {days.map((d, i) => {
-        const acts = activities.filter((a) => a.date === d);
+        const acts = activities.filter((a) => a.date === d && activityVisibleFor(a, who));
         const bks = bookingsOnDate(bookings, d);
         const dest = destinationForDate(destinations, d);
         const first = destinations.find((x) => x.arrivalDate === d);

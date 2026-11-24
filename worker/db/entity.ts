@@ -7,7 +7,7 @@
 import { ApiError } from '../lib/errors';
 import { nowIso, uuid } from '../lib/util';
 
-export type FieldKind = 'text' | 'int' | 'real' | 'bool';
+export type FieldKind = 'text' | 'int' | 'real' | 'bool' | 'json';
 export interface FieldSpec {
   col: string;
   kind: FieldKind;
@@ -38,12 +38,20 @@ function toDb(kind: FieldKind, v: unknown): unknown {
   if (v === undefined) return undefined;
   if (v === null) return null;
   if (kind === 'bool') return v ? 1 : 0;
+  if (kind === 'json') return JSON.stringify(v);
   return v;
 }
 
 function fromDb(kind: FieldKind, v: unknown): unknown {
   if (v === null || v === undefined) return null;
   if (kind === 'bool') return v === 1 || v === true;
+  if (kind === 'json') {
+    try {
+      return typeof v === 'string' ? JSON.parse(v) : v;
+    } catch {
+      return null;
+    }
+  }
   return v;
 }
 
@@ -316,6 +324,7 @@ export const activitySpec: EntitySpec = {
     notes: f('notes'),
     placeId: f('place_id'),
     googlePlaceId: f('google_place_id'),
+    travelerIds: f('traveler_ids', 'json'),
   },
   readonly: { sortOrder: f('sort_order', 'int'), createdBy: f('created_by'), updatedBy: f('updated_by') },
   refs: { placeId: 'saved_places' },

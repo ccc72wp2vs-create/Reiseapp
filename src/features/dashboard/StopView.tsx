@@ -16,6 +16,7 @@ import { BookingBadges, BookingIcon, CategoryIcon, IconTile, ModeIcon } from '..
 import { Badge, Button, Card, SectionTitle, cx } from '../../components/ui';
 import { t } from '../../i18n';
 import { formatDate, formatDateShort, formatTime, money } from '../../lib/format';
+import { activityIncludes } from '../../../shared/trip';
 
 export function BookingRow({ booking }: { booking: BookingDto }) {
   return (
@@ -198,7 +199,7 @@ export function StopView({
       </SectionTitle>
       <Card className="divide-y divide-line overflow-hidden">
         {o.days.map((d) => {
-          const acts = o.activitiesByDay[d] ?? [];
+          const acts = (o.activitiesByDay[d] ?? []).filter((a) => activityIncludes(a, viewerTravelerId));
           const books = o.bookingsByDay[d] ?? [];
           return (
             <div key={d} className="p-4">

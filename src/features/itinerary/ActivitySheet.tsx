@@ -1,5 +1,6 @@
-import { Copy, Trash2 } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { Copy, Receipt, Trash2 } from 'lucide-react';
+import WhoPicker from '../../components/WhoPicker';
+import { lazy, Suspense, useMemo, useState, type FormEvent } from 'react';
 import { ACTIVITY_CATEGORIES, BOOKING_STATUSES, type ActivityCategory, type BookingStatus } from '../../../shared/constants';
 import { minorToInput, parseAmount } from '../../../shared/money';
 import { destinationForDate, eachDate } from '../../../shared/trip';
@@ -14,6 +15,9 @@ import { formatWeekdayShort } from '../../lib/format';
 import { isOnline, tripStore } from '../../lib/store';
 import { deletedActivity } from '../../lib/undo';
 import Comments from '../comments/Comments';
+import { guessCategory } from '../../../shared/quickfill';
+
+const ExpenseSheet = lazy(() => import('../wallet/ExpenseSheet'));
 
 export interface ActivityDefaults {
   date?: string;
@@ -26,6 +30,7 @@ export interface ActivityDefaults {
   /** Google place this entry refers to (only the ID is stored). */
   googlePlaceId?: string | null;
   startTime?: string | null;
+  travelerIds?: string[] | null;
 }
 
 export default function ActivitySheet({
@@ -39,8 +44,9 @@ export default function ActivitySheet({
   activity?: ActivityDto | null;
   defaults?: ActivityDefaults;
 }) {
-  const { snap } = useTrip();
+  const { snap, me } = useTrip();
   const trip = snap!.trip;
+  const [expenseOpen, setExpenseOpen] = useState(false);
   const base = activity ?? null;
   const [form, setForm] = useState(() => ({
     title: base?.title ?? defaults?.title ?? '',
@@ -59,6 +65,7 @@ export default function ActivitySheet({
     description: base?.description ?? '',
     placeId: base?.placeId ?? defaults?.placeId ?? '',
     googlePlaceId: base?.googlePlaceId ?? defaults?.googlePlaceId ?? null,
+    travelerIds: (base?.travelerIds ?? defaults?.travelerIds ?? []).filter((id) => snap!.travelers.some((x) => x.id === id)),
   }));
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -139,6 +146,7 @@ export default function ActivitySheet({
       description: form.description.trim() || null,
       placeId: form.placeId || null,
       googlePlaceId: form.googlePlaceId,
+      travelerIds: form.travelerIds.length && form.travelerIds.length < snap!.travelers.length ? form.travelerIds : null,
     };
     if (base) tripStore.activities.update(base.id, data);
     else tripStore.activities.create(data);
@@ -209,6 +217,7 @@ export default function ActivitySheet({
             <TextField label={t.plan.startTime} type="time" optional value={form.startTime} onChange={(e) => set('startTime', e.target.value)} />
             <TextField label={t.plan.endTime} type="time" optional value={form.endTime} onChange={(e) => set('endTime', e.target.value)} />
           </div>
+          <WhoPicker travelers={snap!.travelers} value={form.travelerIds} onChange={(v) => set('travelerIds', v)} meId={me?.id ?? null} />
           {snap!.places.length > 0 && (
             <SelectField label={t.plan.linkPlace} optional value={form.placeId} onChange={(e) => pickPlace(e.target.value)}>
               <option value="">{t.plan.noPlace}</option>
@@ -238,6 +247,11 @@ export default function ActivitySheet({
           </SelectField>
           <TextAreaField label={t.plan.description} optional value={form.description} onChange={(e) => set('description', e.target.value)} />
           <TextAreaField label={t.common.notes} optional value={form.notes} onChange={(e) => set('notes', e.target.value)} />
+          {base && (
+            <Button variant="secondary" size="sm" icon={<Receipt size={16} />} onClick={() => setExpenseOpen(true)}>
+              {t.who.asExpense}
+            </Button>
+          )}
           <Toggle label={t.plan.completed} checked={form.completed} onChange={(v) => set('completed', v)} />
           {activity && snap && <Comments snap={snap} type="activity" id={activity.id} />}
           {error && (
@@ -269,6 +283,22 @@ export default function ActivitySheet({
             onClose();
           }}
         />
+      )}
+      {expenseOpen && base && (
+        <Suspense fallback={null}>
+          <ExpenseSheet
+            open
+            onClose={() => setExpenseOpen(false)}
+            prefill={{
+              title: base.title,
+              amountMinor: base.estCostMinor,
+              currency: base.currency,
+              date: base.date,
+              category: guessCategory(base.title) ?? 'activities',
+              participantIds: base.travelerIds?.length ? base.travelerIds : snap!.travelers.map((x) => x.id),
+            }}
+          />
+        </Suspense>
       )}
     </>
   );

@@ -58,6 +58,7 @@ import { travelDay } from '../../../shared/travelday';
 import { bookingsToClarify } from '../../../shared/clarify';
 import HomewardCard from './HomewardCard';
 import { LowCashHint } from '../wallet/Cash';
+import { activityIncludes } from '../../../shared/trip';
 
 const ActivitySheet = lazy(() => import('../itinerary/ActivitySheet'));
 const ExpenseSheet = lazy(() => import('../wallet/ExpenseSheet'));
@@ -188,9 +189,10 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
     });
   }, [online, trip.id, trip.localCurrency, trip.baseCurrency, phase.phase]);
 
-  const todays = activities.filter((a) => a.date === today);
-  const todaysBookings = bookingsOnDate(bookings, today);
   const viewerTravelerId = snap.travelers.find((x) => x.userId && x.userId === user?.id)?.id ?? null;
+  // Only what I take part in (activities without participants are for everyone).
+  const todays = activities.filter((a) => a.date === today && activityIncludes(a, viewerTravelerId));
+  const todaysBookings = bookingsOnDate(bookings, today);
   const tday = useMemo(
     () => (phase.phase === 'after' ? null : travelDay(trip, destinations, bookings, today, addDaysToDate(today, 1), viewerTravelerId)),
     [trip, destinations, bookings, today, viewerTravelerId, phase.phase],
