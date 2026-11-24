@@ -5,7 +5,7 @@
 import { ArrowRight, Banknote, Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { useMemo, useState } from 'react';
-import { cashBalances, type CashBalance } from '../../../shared/cash';
+import { cashBalances, isDismissed, type CashBalance } from '../../../shared/cash';
 import { todayIn } from '../../../shared/trip';
 import type { TripSnapshot } from '../../../shared/types';
 import { useTrip } from '../../components/AppShell';
@@ -358,8 +358,7 @@ export function LowCashHint({ snap, travelerId }: { snap: TripSnapshot; traveler
   const low = balances.find((b) => {
     if (b.travelerId !== travelerId || b.currency === snap.trip.baseCurrency) return false;
     if (b.balanceMinor >= lowLimit(b.currency, defaultLimit(snap, b.currency))) return false;
-    const d = dismissed[`${snap.trip.id}|${b.travelerId}|${b.currency}`];
-    return !(d && d.date === today && b.balanceMinor > Math.floor(d.balance / 2));
+    return !isDismissed(dismissed[`${snap.trip.id}|${b.travelerId}|${b.currency}`], b.balanceMinor, today);
   });
   if (!low) return null;
   const dismiss = () => {

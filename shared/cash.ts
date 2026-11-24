@@ -106,3 +106,14 @@ export function cashHolders(balances: readonly CashBalance[], currency: string):
     .map((b) => ({ travelerId: b.travelerId, balanceMinor: b.balanceMinor }))
     .sort((a, b) => b.balanceMinor - a.balanceMinor);
 }
+
+/**
+ * Hidden for the rest of the day after dismissing. It only comes back earlier
+ * when the cash halves again – which needs something left at dismissal time
+ * (at 0 ฿ or less it stays hidden until tomorrow).
+ */
+export function isDismissed(d: { date: string; balance: number } | undefined, balanceMinor: number, today: string): boolean {
+  if (!d || d.date !== today) return false;
+  if (d.balance <= 0) return true;
+  return balanceMinor > Math.floor(d.balance / 2);
+}

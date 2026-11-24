@@ -562,7 +562,8 @@ test('Bargeld knapp: hint on home can be dismissed and stays hidden', async ({ p
   const sheet = page.getByRole('dialog', { name: 'Bargeld-Eintrag' });
   await sheet.getByRole('radio', { name: 'Zählen' }).click();
   await sheet.getByLabel('Währung', { exact: true }).selectOption('THB');
-  await sheet.getByLabel('Gezählter Betrag').fill('100');
+  // 0 ฿ was the real-world case where dismissing did not stick
+  await sheet.getByLabel('Gezählter Betrag').fill('0');
   await sheet.getByLabel(/Hinweis, wenn weniger als/).fill('1000');
   await sheet.getByRole('button', { name: 'Speichern' }).click();
   await expect(sheet).toBeHidden();
