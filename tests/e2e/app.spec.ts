@@ -554,3 +554,24 @@ test('Bargeld: count, cash expense lowers it, history shows both', async ({ page
   await expect(hist.getByText(`Bar-Snack ${info.project.name}`)).toBeVisible();
   await expect(hist.getByText('Gezählt', { exact: true }).first()).toBeVisible();
 });
+
+test('Bargeld knapp: hint on home can be dismissed and stays hidden', async ({ page }) => {
+  await page.goto('/kasse');
+  const card = page.getByRole('region', { name: 'Bargeld' });
+  await card.getByRole('button', { name: /Zählen|Abgehoben/ }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Bargeld-Eintrag' });
+  await sheet.getByRole('radio', { name: 'Zählen' }).click();
+  await sheet.getByLabel('Währung', { exact: true }).selectOption('THB');
+  await sheet.getByLabel('Gezählter Betrag').fill('100');
+  await sheet.getByLabel(/Hinweis, wenn weniger als/).fill('1000');
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(sheet).toBeHidden();
+  await page.goto('/');
+  const hint = page.getByText(/Dein Bargeld wird knapp/);
+  await expect(hint).toBeVisible();
+  await page.getByRole('button', { name: 'Hinweis ausblenden' }).click();
+  await expect(hint).toHaveCount(0);
+  await page.reload();
+  await page.locator('h1').first().waitFor();
+  await expect(page.getByText(/Dein Bargeld wird knapp/)).toHaveCount(0);
+});

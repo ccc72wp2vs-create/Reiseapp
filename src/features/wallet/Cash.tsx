@@ -2,7 +2,7 @@
  * "Bargeld": cash on hand per person. Cash expenses lower it automatically;
  * withdrawals, exchanges and counts are entered here.
  */
-import { ArrowRight, Banknote, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, Banknote, Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { useMemo, useState } from 'react';
 import { cashBalances, type CashBalance } from '../../../shared/cash';
@@ -335,17 +335,52 @@ function CashHistorySheet({
   );
 }
 
-/** Home: "Dein Bargeld wird knapp" for the viewer (own limit, set in the cash form). */
+const DISMISS_KEY = 'travio.cashLowDismissed';
+type Dismissed = Record<string, { date: string; balance: number }>;
+function readDismissed(): Dismissed {
+  try {
+    return JSON.parse(localStorage.getItem(DISMISS_KEY) ?? '{}') as Dismissed;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Home: "Dein Bargeld wird knapp" for the viewer (own limit, set in the cash form).
+ * Can be dismissed: stays hidden for the rest of the day – unless the cash
+ * drops to half of what it was when dismissed.
+ */
 export function LowCashHint({ snap, travelerId }: { snap: TripSnapshot; travelerId: string | null }) {
   const balances = useCash(snap);
+  const [dismissed, setDismissed] = useState<Dismissed>(readDismissed);
   if (!travelerId) return null;
-  const low = balances.find((b) => b.travelerId === travelerId && b.currency !== snap.trip.baseCurrency && b.balanceMinor < lowLimit(b.currency, defaultLimit(snap, b.currency)));
+  const today = todayIn(snap.destinations[0]?.timezone ?? snap.trip.homeTimezone);
+  const low = balances.find((b) => {
+    if (b.travelerId !== travelerId || b.currency === snap.trip.baseCurrency) return false;
+    if (b.balanceMinor >= lowLimit(b.currency, defaultLimit(snap, b.currency))) return false;
+    const d = dismissed[`${snap.trip.id}|${b.travelerId}|${b.currency}`];
+    return !(d && d.date === today && b.balanceMinor > Math.floor(d.balance / 2));
+  });
   if (!low) return null;
+  const dismiss = () => {
+    const next = { ...dismissed, [`${snap.trip.id}|${low.travelerId}|${low.currency}`]: { date: today, balance: low.balanceMinor } };
+    setDismissed(next);
+    try {
+      localStorage.setItem(DISMISS_KEY, JSON.stringify(next));
+    } catch {
+      /* storage unavailable – hidden for this session only */
+    }
+  };
   return (
-    <Link to="/kasse" className="mt-3 flex items-center gap-3 rounded-[1.25rem] border border-warn/35 bg-warn-soft p-4">
-      <Banknote size={20} className="shrink-0 text-warn" />
-      <span className="flex-1 text-[14px] font-semibold">{t.cash.low(money(Math.max(0, low.balanceMinor), low.currency))}</span>
-      <ArrowRight size={18} className="shrink-0 text-warn" />
-    </Link>
+    <div className="mt-3 flex items-center gap-1 rounded-[1.25rem] border border-warn/35 bg-warn-soft">
+      <Link to="/kasse" className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-4">
+        <Banknote size={20} className="shrink-0 text-warn" />
+        <span className="flex-1 text-[14px] font-semibold">{t.cash.low(money(Math.max(0, low.balanceMinor), low.currency))}</span>
+        <ArrowRight size={18} className="shrink-0 text-warn" />
+      </Link>
+      <button type="button" aria-label={t.cash.dismissLow} onClick={dismiss} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-warn">
+        <X size={18} />
+      </button>
+    </div>
   );
 }

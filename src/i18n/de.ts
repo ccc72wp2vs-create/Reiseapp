@@ -941,6 +941,7 @@ export const de = {
     remove: 'Eintrag löschen',
     total: 'Zusammen',
     low: (amount: string) => `Dein Bargeld wird knapp: noch ca. ${amount}`,
+    dismissLow: 'Hinweis ausblenden',
     lowLimit: 'Hinweis, wenn weniger als',
     lowLimitHint: 'Gilt nur für dich auf diesem Gerät.',
     leftover: (amount: string) => `Ihr habt noch ${amount} Bargeld`,
