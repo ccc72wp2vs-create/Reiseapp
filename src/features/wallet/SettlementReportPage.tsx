@@ -11,7 +11,8 @@ import { PageHeader, useTrip } from '../../components/AppShell';
 import { toast } from '../../components/toast';
 import { Button, Card, SectionTitle, Segmented, Skeleton, cx } from '../../components/ui';
 import { t } from '../../i18n';
-import { money } from '../../lib/format';
+import { formatDate, money } from '../../lib/format';
+import { buildPdf, PdfWriter } from '../../../shared/pdf';
 import type { PayRequest } from './PaySheet';
 
 const PaySheet = lazy(() => import('./PaySheet'));
@@ -59,6 +60,74 @@ function Report({ snap }: { snap: TripSnapshot }) {
     return lines.join('\n');
   }
 
+  /** Real PDF file (window.print does nothing in the installed iPhone app). */
+  async function savePdf() {
+    const w = new PdfWriter();
+    w.text({ x: w.left, text: snap.trip.name.toUpperCase(), size: 9, bold: true, gray: 0.45 });
+    w.space(26);
+    w.text({ x: w.left, text: t.report.title, size: 24, bold: true });
+    w.space(20);
+    w.text({ x: w.left, text: `${formatDate(snap.trip.startDate)} – ${formatDate(snap.trip.endDate)} · ${mode === 'couples' ? t.wallet.viewCouples : t.wallet.viewPersons}`, size: 10, gray: 0.45 });
+    w.space(30);
+    w.row(t.report.total, money(report.totalMinor, base), { size: 14, bold: true });
+    w.row(t.report.expenses(report.expenseCount), '', { size: 9, gray: 0.45 });
+
+    w.heading(t.report.transfers);
+    if (!report.transfers.length) w.row(t.wallet.allSettled, '');
+    for (const x of report.transfers) {
+      w.row(`${groupLabel(x.fromKey)} → ${groupLabel(x.toKey)}`, money(x.amountMinor, base), { bold: true });
+      w.row(t.wallet.coupleTransfer(name(x.fromTravelerId), name(x.toTravelerId)), '', { size: 9, gray: 0.45 });
+    }
+
+    w.heading(mode === 'couples' ? t.report.perCouple : t.report.perPerson);
+    for (const g of report.groups) {
+      w.row(label(g.memberIds), `${t.report.balance} ${signed(g.balanceMinor)}`, { bold: true });
+      w.row(t.report.paid, money(g.paidMinor, base), { size: 9, indent: 10, gray: 0.3 });
+      w.row(t.report.used, money(g.consumedMinor, base), { size: 9, indent: 10, gray: 0.3 });
+      if (g.settledOutMinor > 0 || g.settledInMinor > 0)
+        w.row(t.report.settled, [g.settledOutMinor > 0 ? `-${money(g.settledOutMinor, base)}` : '', g.settledInMinor > 0 ? `+${money(g.settledInMinor, base)}` : ''].filter(Boolean).join(' '), { size: 9, indent: 10, gray: 0.3 });
+      w.rule(6);
+    }
+
+    if (report.byCategory.length) {
+      w.heading(t.report.byCategory);
+      for (const c of report.byCategory) w.row(t.expenseCategories[c.category], money(c.minor, base));
+    }
+    if (report.byStop.length) {
+      w.heading(t.report.byStop);
+      for (const s of report.byStop) w.row(`${s.name || t.report.noStop}${s.nights > 0 ? ` (${t.report.perNight(money(Math.round(s.minor / s.nights), base))})` : ''}`, money(s.minor, base));
+    }
+    w.space(10);
+    // simple word wrap for the footnote
+    let line = '';
+    for (const word of t.report.hint.split(' ')) {
+      if ((line + ' ' + word).length > 105) {
+        w.row(line, '', { size: 8, gray: 0.5 });
+        line = word;
+      } else line = line ? `${line} ${word}` : word;
+    }
+    if (line) w.row(line, '', { size: 8, gray: 0.5 });
+
+    const fileName = `${snap.trip.name.replace(/[^\p{L}\p{N}]+/gu, '-')}-Endabrechnung.pdf`;
+    const file = new File([buildPdf(w.pages, `${snap.trip.name} – ${t.report.title}`)], fileName, { type: 'application/pdf' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `${snap.trip.name} – ${t.report.title}` });
+        return;
+      }
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return;
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
+
   async function share() {
     const text = asText();
     try {
@@ -76,7 +145,7 @@ function Report({ snap }: { snap: TripSnapshot }) {
     <div className="report-print">
       <PageHeader title={t.report.title} eyebrow={snap.trip.name}>
         <div className="mt-3 flex gap-2 print:hidden">
-          <Button size="sm" variant="secondary" icon={<Printer size={16} />} onClick={() => window.print()}>
+          <Button size="sm" variant="secondary" icon={<Printer size={16} />} onClick={() => void savePdf()}>
             {t.report.pdf}
           </Button>
           <Button size="sm" icon={<Share2 size={16} />} onClick={share}>

@@ -611,3 +611,15 @@ test('Tagesplan: participants, "Ich" filter hides others, parallel badge, expens
   await expect(page.getByLabel('Betrag')).toHaveValue(/20/);
   await page.getByRole('radiogroup', { name: 'Wessen Plan?' }).getByRole('radio', { name: 'Alle' }).evaluate(() => localStorage.setItem('travio.planWho', 'all'));
 });
+
+test('Endabrechnung: PDF button creates a real PDF file', async ({ page }) => {
+  await page.goto('/abrechnung');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'PDF' }).click()]);
+  expect(download.suggestedFilename()).toMatch(/Endabrechnung\.pdf$/);
+  const path = await download.path();
+  const { readFileSync } = await import('node:fs');
+  const bytes = readFileSync(path!);
+  expect(bytes.subarray(0, 8).toString('latin1')).toBe('%PDF-1.4');
+  expect(bytes.toString('latin1')).toContain('(Endabrechnung)');
+  if (process.env.PDF_OUT) (await import('node:fs')).writeFileSync(process.env.PDF_OUT, bytes);
+});

@@ -30,9 +30,15 @@ function mockSources(opts: { aaModified?: number; warning?: boolean } = {}) {
 }
 
 beforeEach(() => {
+  // The list shows the last 10 days relative to the clock – pin it to the fixtures.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(now);
   t = createTestEnv();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe('Lage vor Ort', () => {
   it('files relevant items per stop, drops noise and old items, and stays idempotent', async () => {
