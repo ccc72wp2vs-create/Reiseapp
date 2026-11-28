@@ -20,6 +20,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.23.0',
+    date: '2026-11-28',
+    items: [
+      {
+        icon: 'sparkles',
+        title: 'Startseite nach der Reise',
+        text: 'Nach der Rückkehr zeigt die Startseite, was noch offen ist, einen Rückblick in Zahlen – und „Nächste Reise planen“ mit denselben Leuten, Paaren und Packlisten.',
+      },
+    ],
+  },
+  {
     version: '2.22.0',
     date: '2026-11-24',
     items: [

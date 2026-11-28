@@ -59,6 +59,7 @@ import { bookingsToClarify } from '../../../shared/clarify';
 import HomewardCard from './HomewardCard';
 import { LowCashHint } from '../wallet/Cash';
 import { activityIncludes } from '../../../shared/trip';
+import AfterTrip, { AfterTripHeader, AnniversaryBanner, afterEyebrow } from './AfterTrip';
 
 const ActivitySheet = lazy(() => import('../itinerary/ActivitySheet'));
 const ExpenseSheet = lazy(() => import('../wallet/ExpenseSheet'));
@@ -296,7 +297,7 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
                   ? t.home.currentDestination
                   : phase.phase === 'before'
                     ? t.home.beforeTrip
-                    : t.phase.after}
+                    : afterEyebrow(trip.endDate, today)}
             </p>
             {browsing && (
               <button
@@ -311,6 +312,7 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
           <h1 className="font-display text-[clamp(38px,11.5vw,56px)] font-semibold leading-[0.95]">
             {phase.phase === 'after' ? trip.name : (heroDest?.name ?? trip.name)}
           </h1>
+          {phase.phase === 'after' && !browsing && <AfterTripHeader snap={snap} today={today} />}
           <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[14px]">
             {browsing && viewed && (
               <>
@@ -348,6 +350,8 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
       </section>
 
       <div className="px-safe">
+        <AnniversaryBanner today={today} />
+        {phase.phase === 'after' && <AfterTrip snap={snap} today={today} viewerTravelerId={viewerTravelerId} />}
         {phase.phase !== 'after' && <CheckinReminders snap={snap} canEdit={canEdit} />}
         {phase.phase !== 'after' && <NewsHint items={news} destinationId={newsStop?.id ?? null} onOpen={() => setNewsOpen(true)} />}
         {tday && <TravelDayCard day={tday} />}
@@ -365,7 +369,7 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
             </Link>
           ))}
         {phase.phase === 'during' && phase.daysRemaining <= 2 && <HomewardCard snap={snap} viewerTravelerId={viewerTravelerId} />}
-        {((phase.phase === 'during' && phase.daysRemaining === 0) || phase.phase === 'after') && !(snap.feedback ?? []).some((f) => f.userId === user?.id) && (
+        {phase.phase === 'during' && phase.daysRemaining === 0 && !(snap.feedback ?? []).some((f) => f.userId === user?.id) && (
           <Link to="/abschluss" className="mt-3 flex items-center gap-3 rounded-[1.25rem] border border-accent/30 bg-accent-soft p-4">
             <Star size={20} className="shrink-0 text-accent" />
             <span className="min-w-0 flex-1">
@@ -378,7 +382,7 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
             <ArrowRight size={18} className="shrink-0 text-accent" />
           </Link>
         )}
-        {((phase.phase === 'during' && phase.daysRemaining === 3) || phase.phase === 'after') && snap.expenses.length > 0 && (
+        {phase.phase === 'during' && phase.daysRemaining === 3 && snap.expenses.length > 0 && (
           <Link to="/abrechnung" className="mt-3 flex items-center gap-3 rounded-[1.25rem] border border-accent/30 bg-accent-soft p-4">
             <Receipt size={20} className="shrink-0 text-accent" />
             <span className="flex-1 text-[14px] font-semibold">{t.report.endHint}</span>
@@ -456,7 +460,7 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
 
         {!stopData && (
           <>
-            <CurrencyConverter snap={snap} today={today} />
+            {phase.phase !== 'after' && <CurrencyConverter snap={snap} today={today} />}
 
             {/* ------------------------------------------------------------- Today */}
             {phase.phase === 'during' && (

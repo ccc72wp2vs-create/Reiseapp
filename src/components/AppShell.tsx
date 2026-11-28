@@ -3,8 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { AssistantButton } from '../features/assistant/AssistantButton';
 import { ROLE_RANK } from '../../shared/constants';
-import { todayIn } from '../../shared/trip';
-import type { TripSnapshot, TripSummaryDto } from '../../shared/types';
+import type { TripSnapshot } from '../../shared/types';
 import { t } from '../i18n';
 import { useAuth } from '../lib/auth';
 import { getSelectedTripId, tripsList, tripStore, useTrips, useTripState } from '../lib/store';
@@ -22,18 +21,8 @@ const NAV = [
 ];
 
 /** Picks the most relevant trip: ongoing → next upcoming → most recent. */
-export function pickDefaultTrip(trips: TripSummaryDto[]): string | null {
-  const active = trips.filter((x) => !x.archivedAt);
-  const list = active.length ? active : trips;
-  if (!list.length) return null;
-  const today = todayIn('Europe/Berlin');
-  const ongoing = list.find((x) => x.startDate <= today && today <= x.endDate && !x.isDemo);
-  if (ongoing) return ongoing.id;
-  const upcoming = list.filter((x) => x.startDate > today).sort((a, b) => a.startDate.localeCompare(b.startDate));
-  const real = upcoming.find((x) => !x.isDemo) ?? upcoming[0];
-  if (real) return real.id;
-  return [...list].sort((a, b) => b.endDate.localeCompare(a.endDate))[0].id;
-}
+export { pickDefaultTrip, bootTrip } from '../../shared/bootTrip';
+import { bootTrip, pickDefaultTrip } from '../../shared/bootTrip';
 
 export function AppShell() {
   const { trips } = useTrips();
@@ -44,7 +33,7 @@ export function AppShell() {
     void (async () => {
       const list = await tripsList.load();
       const selected = getSelectedTripId();
-      const id = selected && list.some((x) => x.id === selected) ? selected : pickDefaultTrip(list);
+      const id = bootTrip(list, selected);
       await tripStore.select(id);
       setBooted(true);
     })();

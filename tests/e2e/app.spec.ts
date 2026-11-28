@@ -623,3 +623,22 @@ test('Endabrechnung: PDF button creates a real PDF file', async ({ page }) => {
   expect(bytes.toString('latin1')).toContain('(Endabrechnung)');
   if (process.env.PDF_OUT) (await import('node:fs')).writeFileSync(process.env.PDF_OUT, bytes);
 });
+
+test('after the trip: home shows what is open, recap preview and "Nächste Reise planen"', async ({ page }, info) => {
+  await page.clock.setFixedTime(new Date('2026-11-28T10:00:00Z'));
+  await page.reload();
+  // A later trip (from the other project run) opens first – that is intended; pick Thailand.
+  await page.goto('/reisen');
+  await page.getByRole('button', { name: /Thailand 2026/ }).first().click();
+  await expect(page.getByText('Vor 2 Tagen zurück')).toBeVisible();
+  await expect(page.getByText(/21 Tage · \d+ Stationen/)).toBeVisible();
+  await expect(page.getByText('Eure Reise', { exact: true })).toBeVisible();
+  await expect(page.getByText('Währungsrechner', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('Die Reise endet bald', { exact: false })).toHaveCount(0);
+  await page.getByRole('button', { name: /Nächste Reise planen/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Nächste Reise planen' });
+  await sheet.getByLabel('Name der Reise').fill(`Japan ${info.project.name}`);
+  await sheet.getByRole('button', { name: 'Reise anlegen' }).click();
+  await expect(page).toHaveURL(/\/reise$/);
+  await expect(page.getByText(`Japan ${info.project.name}`).first()).toBeVisible();
+});
