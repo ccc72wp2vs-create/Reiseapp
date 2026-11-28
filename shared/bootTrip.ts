@@ -2,9 +2,9 @@
 import { todayIn } from './trip';
 import type { TripSummaryDto } from './types';
 
+/** Default trip among the non-archived ones (null when all are archived – the home then shows "Keine aktuelle Reise"). */
 export function pickDefaultTrip(trips: TripSummaryDto[]): string | null {
-  const active = trips.filter((x) => !x.archivedAt);
-  const list = active.length ? active : trips;
+  const list = trips.filter((x) => !x.archivedAt);
   if (!list.length) return null;
   const today = todayIn('Europe/Berlin');
   const ongoing = list.find((x) => x.startDate <= today && today <= x.endDate && !x.isDemo);
@@ -16,12 +16,13 @@ export function pickDefaultTrip(trips: TripSummaryDto[]): string | null {
 }
 
 /**
- * Trip to open on start: the last selected one – unless it is over and
- * another (non-archived) trip is running or coming up; then that one.
+ * Trip to open on start: the last selected one – unless it is archived
+ * (then the default among the others, or none), or it is over and another
+ * trip is running or coming up (then that one).
  */
 export function bootTrip(trips: TripSummaryDto[], selected: string | null): string | null {
   const sel = selected ? trips.find((x) => x.id === selected) : undefined;
-  if (!sel) return pickDefaultTrip(trips);
+  if (!sel || sel.archivedAt) return pickDefaultTrip(trips);
   const today = todayIn('Europe/Berlin');
   if (sel.endDate >= today && !sel.archivedAt) return sel.id;
   const next = trips.filter((x) => !x.archivedAt && !x.isDemo && x.id !== sel.id && x.endDate >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];

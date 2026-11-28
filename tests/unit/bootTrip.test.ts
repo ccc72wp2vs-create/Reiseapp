@@ -13,6 +13,9 @@ describe('trip on app start', () => {
     expect(bootTrip([th, trip('jp', '2027-04-01', '2027-04-15')], 'th')).toBe('jp');
     expect(bootTrip([th, trip('demo', '2027-01-01', '2027-01-05', { isDemo: true })], 'th')).toBe('th');
     expect(bootTrip([trip('th', '2026-11-06', '2026-12-26'), trip('jp', '2027-04-01', '2027-04-15')], 'th')).toBe('th');
+    // archived trips are not opened on start any more
+    expect(bootTrip([trip('th', '2026-11-06', '2026-11-26', { archivedAt: '2026-11-28T15:00:00Z' })], 'th')).toBeNull();
+    expect(bootTrip([trip('th', '2026-11-06', '2026-11-26', { archivedAt: '2026-11-28T15:00:00Z' }), trip('jp', '2027-04-01', '2027-04-15')], 'th')).toBe('jp');
     vi.useRealTimers();
   });
 });

@@ -74,7 +74,8 @@ export default function AfterTrip({ snap, today, viewerTravelerId }: { snap: Tri
       const list = await tripsList.load();
       const next = pickDefaultTrip(list);
       toast(t.after.archived);
-      if (next && next !== snap.trip.id) await tripStore.select(next);
+      // next trip, or none: the home then shows "Keine aktuelle Reise" with the archive
+      await tripStore.select(next && next !== snap.trip.id ? next : null);
       navigate('/');
     } catch (e) {
       toast.error(e);
