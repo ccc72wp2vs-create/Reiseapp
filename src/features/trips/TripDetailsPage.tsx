@@ -13,6 +13,8 @@ import { t } from '../../i18n';
 import { http } from '../../lib/api';
 import { formatDate, formatDateShort, formatDateTime, formatRange } from '../../lib/format';
 import { tripsList, tripStore, useOnline } from '../../lib/store';
+import { todayIn } from '../../../shared/trip';
+import { phaseLabel } from './TripsPage';
 
 const TripSheet = lazy(() => import('./TripSheet'));
 const DestinationSheet = lazy(() => import('./DestinationSheet'));
@@ -70,7 +72,7 @@ function Details({ snap }: { snap: TripSnapshot }) {
           {trip.destinationCountry ? ` · ${trip.destinationCountry}` : ''}
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <Badge tone="accent">{t.tripStatus[trip.status]}</Badge>
+          <Badge tone="accent">{phaseLabel(trip, todayIn('Europe/Berlin'))}</Badge>
           <Badge>
             {trip.baseCurrency}
             {trip.localCurrency && trip.localCurrency !== trip.baseCurrency ? ` · ${trip.localCurrency}` : ''}

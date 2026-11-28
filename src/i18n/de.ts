@@ -255,6 +255,13 @@ export const de = {
     baseCurrencyLocked: 'Die Hauptwährung ist fest, sobald Ausgaben erfasst sind.',
     empty: 'Noch keine Reisen.',
     archivedTrips: 'Archivierte Reisen',
+    noCurrent: 'Gerade keine aktuelle Reise – eine neue legst du über das „+“ unten an.',
+    phaseAfter: 'Vorbei',
+    phaseDuring: 'Unterwegs',
+    phaseTomorrow: 'Morgen geht’s los',
+    phaseIn: (d: number) => `In ${d} Tagen`,
+    unarchiveNamed: (name: string) => `${name} aus dem Archiv zurückholen`,
+    unarchived: 'Reise ist wieder aktiv',
     demoBadge: 'DEMO',
   },
   destinations: {

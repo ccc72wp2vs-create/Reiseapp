@@ -711,3 +711,21 @@ test('Mehr with a trip: "Reiseende" groups Reise abschließen, Rückblick and En
   await sheet.getByRole('link', { name: /^Endabrechnung/ }).click();
   await expect(page).toHaveURL(/abrechnung/);
 });
+
+test('Reisen without a current trip: one "+", honest text, date status, bring back from archive', async ({ page }) => {
+  const h = { 'x-travio-csrf': '1' };
+  const trips = (await (await page.request.get('/api/v1/trips')).json()).trips as { id: string }[];
+  for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: true }, headers: h });
+  try {
+    await page.reload();
+    await page.getByText('Zeit fürs nächste Abenteuer?').waitFor();
+    await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Reisen' }).click();
+    await expect(page.getByText(/Gerade keine aktuelle Reise/)).toBeVisible();
+    await expect(page.getByRole('main').getByRole('button', { name: 'Neue Reise' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Thailand 2026 aus dem Archiv zurückholen' }).click();
+    await expect(page.getByText('Reise ist wieder aktiv')).toBeVisible();
+    await expect(page.getByText(/Gerade keine aktuelle Reise/)).toHaveCount(0);
+  } finally {
+    for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: false }, headers: h });
+  }
+});
