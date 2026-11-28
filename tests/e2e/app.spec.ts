@@ -517,7 +517,7 @@ test('Reise abschließen: rate trip, stop, award, app question – shows up in t
   await page.getByLabel('Bestes Essen').fill('Khao Soi');
   await page.getByLabel('Hat am besten gehandelt').selectOption({ label: 'E2E' });
   await page.getByRole('button', { name: 'Weiter' }).click();
-  await expect(page.getByText(/Diese drei Fragen sieht nur/)).toBeVisible();
+  await expect(page.getByText(/alle Antworten auf diese Fragen findest du unter Mehr/)).toBeVisible();
   await page.getByRole('button', { name: 'Reisekasse' }).click();
   await page.getByRole('radio', { name: 'Ja' }).click();
   await page.getByRole('button', { name: 'Abschließen' }).click();
