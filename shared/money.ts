@@ -44,6 +44,24 @@ export const CURRENCIES: Record<string, { exp: number }> = {
   EGP: { exp: 2 },
   MAD: { exp: 2 },
   CLP: { exp: 0 },
+  // further destination currencies (for the country picker)
+  ALL: { exp: 2 },
+  MVR: { exp: 2 },
+  NPR: { exp: 2 },
+  OMR: { exp: 3 },
+  JOD: { exp: 3 },
+  TND: { exp: 3 },
+  KES: { exp: 2 },
+  TZS: { exp: 2 },
+  MUR: { exp: 2 },
+  SCR: { exp: 2 },
+  NAD: { exp: 2 },
+  CUP: { exp: 2 },
+  DOP: { exp: 2 },
+  CRC: { exp: 2 },
+  ARS: { exp: 2 },
+  PEN: { exp: 2 },
+  COP: { exp: 2 },
 };
 
 export const CURRENCY_CODES = Object.keys(CURRENCIES);

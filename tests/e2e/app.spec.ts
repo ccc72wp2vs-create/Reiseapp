@@ -637,8 +637,19 @@ test('after the trip: home shows what is open, recap preview and "Nächste Reise
   await expect(page.getByText('Die Reise endet bald', { exact: false })).toHaveCount(0);
   await page.getByRole('button', { name: /Nächste Reise planen/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Nächste Reise planen' });
+  // Wohin? – search, pick → Wann? – two taps in the calendar → Wer?
+  await sheet.getByLabel('Land suchen').fill('japan');
+  await sheet.getByRole('button', { name: /Japan/ }).first().click();
+  await expect(sheet.getByRole('heading', { name: 'Wann?' })).toBeVisible();
+  for (let i = 0; i < 5; i++) await sheet.getByRole('button', { name: 'Nächster Monat' }).click();
+  await sheet.getByRole('button', { name: /^1\. / }).first().click();
+  await sheet.getByRole('button', { name: /^14\. / }).first().click();
+  await expect(sheet.getByText(/14 Tage/).first()).toBeVisible();
+  await sheet.getByRole('button', { name: 'Weiter' }).click();
+  await expect(sheet.getByText(/Abgerechnet wird in Euro · vor Ort zahlt ihr in Japanische/)).toBeVisible();
   await sheet.getByLabel('Name der Reise').fill(`Japan ${info.project.name}`);
   await sheet.getByRole('button', { name: 'Reise anlegen' }).click();
-  await expect(page).toHaveURL(/\/reise$/);
+  await expect(page).toHaveURL(/\/reise/);
   await expect(page.getByText(`Japan ${info.project.name}`).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Erste Station hinzufügen' })).toBeVisible();
 });

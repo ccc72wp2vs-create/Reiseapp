@@ -110,6 +110,16 @@ function Details({ snap }: { snap: TripSnapshot }) {
           </div>
         )}
 
+        {canEdit && destinations.length === 0 && (
+          <div className="mt-4 rounded-[1.25rem] border border-accent/30 bg-accent-soft p-4">
+            <p className="font-semibold">{t.newTrip.firstStop}</p>
+            <p className="mt-1 text-[14px] leading-snug text-text-2">{t.newTrip.firstStopText}</p>
+            <Button className="mt-3" size="sm" icon={<Plus size={16} />} disabled={!online} onClick={() => setDest('new')}>
+              {t.newTrip.addStop}
+            </Button>
+          </div>
+        )}
+
         <SectionTitle
           action={
             canEdit && (

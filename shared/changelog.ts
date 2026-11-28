@@ -20,6 +20,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.24.0',
+    date: '2026-11-28',
+    items: [
+      {
+        icon: 'route',
+        title: 'Neue Reise in drei Schritten',
+        text: 'Land antippen, Reisedaten im Kalender wählen, Mitreisende hinzufügen – Name, Währung und Startort füllt TRAVIO selbst aus.',
+        to: '/reisen',
+      },
+    ],
+  },
+  {
     version: '2.23.0',
     date: '2026-11-28',
     items: [

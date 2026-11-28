@@ -3,8 +3,8 @@
  * (transfers, deposits, cash, rating), a recap preview, and what comes next
  * (plan the next trip, archive this one). Plus the anniversary banner.
  */
-import { Archive, ArrowRight, CalendarPlus, Check, Heart, PartyPopper, Receipt, Sparkles, Star, Trophy, X } from 'lucide-react';
-import { useState } from 'react';
+import { Archive, ArrowRight, CalendarPlus, Heart, PartyPopper, Receipt, Sparkles, Star, Trophy, X } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { cashBalances } from '../../../shared/cash';
 import { hasCouples } from '../../../shared/couples';
@@ -15,12 +15,13 @@ import { diffDays } from '../../../shared/trip';
 import type { TripSnapshot } from '../../../shared/types';
 import { pickDefaultTrip, useTrip } from '../../components/AppShell';
 import { toast } from '../../components/toast';
-import { Button, Card, Sheet, TextField, Toggle, cx } from '../../components/ui';
+import { Button, Card, cx } from '../../components/ui';
 import { t } from '../../i18n';
-import { errorMessage, http } from '../../lib/api';
+import { http } from '../../lib/api';
 import { money } from '../../lib/format';
 import { tripsList, tripStore, useOnline, useTrips } from '../../lib/store';
 
+const NewTripWizard = lazy(() => import('../trips/NewTripWizard'));
 const ARCHIVE_DISMISS = 'travio.archiveAskDismissed';
 
 export function AfterTripHeader({ snap, today }: { snap: TripSnapshot; today: string }) {
@@ -223,7 +224,11 @@ export default function AfterTrip({ snap, today, viewerTravelerId }: { snap: Tri
           </button>
         </div>
       )}
-      {planning && <NextTripSheet snap={snap} onClose={() => setPlanning(false)} />}
+      {planning && (
+        <Suspense fallback={null}>
+          <NewTripWizard source={snap} onClose={() => setPlanning(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -234,104 +239,6 @@ function Stat({ value, label }: { value: string; label: string }) {
       <p className="font-display text-[20px] font-semibold leading-none tabular">{value}</p>
       <p className="mt-1 text-[11px] text-text-3">{label}</p>
     </div>
-  );
-}
-
-function NextTripSheet({ snap, onClose }: { snap: TripSnapshot; onClose: () => void }) {
-  const navigate = useNavigate();
-  const online = useOnline();
-  const year = Number(snap.trip.endDate.slice(0, 4)) + 1;
-  const [name, setName] = useState('');
-  const [start, setStart] = useState(`${year}-06-01`);
-  const [end, setEnd] = useState(`${year}-06-14`);
-  const [packing, setPacking] = useState(true);
-  const { me } = useTrip();
-  const others = snap.travelers.filter((x) => x.id !== me?.id);
-  const [coming, setComing] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  async function create() {
-    setError(null);
-    if (!name.trim()) return setError(`${t.trips.name}: ${t.errors.required}`);
-    if (end < start) return setError(t.errors.validation);
-    setBusy(true);
-    try {
-      const { trip } = await http.post<{ trip: { id: string } }>(`/trips/${snap.trip.id}/copy`, {
-        name: name.trim(),
-        startDate: start,
-        endDate: end,
-        baseCurrency: snap.trip.baseCurrency,
-        homeTimezone: snap.trip.homeTimezone,
-        originName: snap.trip.originName ?? undefined,
-        originLat: snap.trip.originLat ?? undefined,
-        originLng: snap.trip.originLng ?? undefined,
-        packing,
-        travelerIds: coming,
-      });
-      await tripsList.load();
-      await tripStore.select(trip.id);
-      toast(t.after.created);
-      onClose();
-      navigate('/reise');
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={t.after.nextTrip}
-      footer={
-        <>
-          <Button variant="secondary" block onClick={onClose}>
-            {t.common.cancel}
-          </Button>
-          <Button block icon={<Check size={17} />} loading={busy} disabled={!online} onClick={create}>
-            {t.after.create}
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-4">
-        <TextField label={t.trips.name} autoFocus placeholder={t.after.namePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />
-        <div className="grid grid-cols-2 gap-3">
-          <TextField label={t.trips.startDate} type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-          <TextField label={t.trips.endDate} type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
-        </div>
-        {others.length > 0 && (
-          <div>
-            <p className="mb-2 text-[13px] font-semibold text-text-2">{t.after.whoComes}</p>
-            <div className="flex flex-wrap gap-2">
-              {others.map((x) => {
-                const on = coming.includes(x.id);
-                return (
-                  <button
-                    key={x.id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setComing((c) => (on ? c.filter((id) => id !== x.id) : [...c, x.id]))}
-                    className={cx('inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold', on ? 'border-transparent bg-text text-bg' : 'border-line bg-surface text-text-2')}
-                  >
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: x.color }} />
-                    {x.name}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-1.5 text-[12px] leading-snug text-text-3">{t.after.whoComesHint}</p>
-          </div>
-        )}
-        <Toggle label={t.after.packing} checked={packing} onChange={setPacking} />
-        {error && (
-          <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-[14px] text-danger">
-            {error}
-          </p>
-        )}
-      </div>
-    </Sheet>
   );
 }
 

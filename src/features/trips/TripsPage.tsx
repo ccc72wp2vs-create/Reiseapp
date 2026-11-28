@@ -11,7 +11,7 @@ import { http } from '../../lib/api';
 import { formatRange } from '../../lib/format';
 import { tripsList, tripStore, useOnline, useTrips, useTripState } from '../../lib/store';
 
-const TripSheet = lazy(() => import('./TripSheet'));
+const NewTripWizard = lazy(() => import('./NewTripWizard'));
 
 export default function TripsPage() {
   const { trips } = useTrips();
@@ -102,7 +102,7 @@ export default function TripsPage() {
           </>
         )}
       </div>
-      <Suspense fallback={null}>{creating && <TripSheet open onClose={() => setCreating(false)} />}</Suspense>
+      <Suspense fallback={null}>{creating && <NewTripWizard onClose={() => setCreating(false)} />}</Suspense>
     </div>
   );
 }

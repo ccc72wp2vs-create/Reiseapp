@@ -100,18 +100,25 @@ export default function TripSheet({ open, onClose, trip }: { open: boolean; onCl
           <CurrencySelect label={t.trips.localCurrency} allowEmpty value={form.localCurrency} onChange={(v) => set('localCurrency', v)} />
         </div>
         {trip && <p className="-mt-2 text-[12px] text-text-3">{t.trips.baseCurrencyLocked}</p>}
-        <SelectField label={t.trips.status} value={form.status} onChange={(e) => set('status', e.target.value as TripStatus)}>
-          {TRIP_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {t.tripStatus[s]}
-            </option>
-          ))}
-        </SelectField>
         <TextField label={t.trips.origin} optional value={form.originName} onChange={(e) => set('originName', e.target.value)} />
-        <CoordsFields lat={form.originLat} lng={form.originLng} onLat={(v) => set('originLat', v)} onLng={(v) => set('originLng', v)} />
-        <TimeZoneSelect label={t.trips.homeTimezone} value={form.homeTimezone} onChange={(v) => set('homeTimezone', v)} />
-        <TextField label={t.trips.coverImage} optional type="url" hint={t.trips.coverHint} value={form.coverImageUrl} onChange={(e) => set('coverImageUrl', e.target.value)} />
         <TextAreaField label={t.trips.description} optional value={form.description} onChange={(e) => set('description', e.target.value)} />
+        <details className="group rounded-[1.25rem] border border-line bg-surface px-4 py-3">
+          <summary className="cursor-pointer list-none text-[14px] font-semibold text-text-2">
+            {t.newTrip.advanced} <span className="text-text-3 group-open:hidden">›</span>
+          </summary>
+          <div className="mt-4 space-y-4">
+            <SelectField label={t.trips.status} value={form.status} onChange={(e) => set('status', e.target.value as TripStatus)}>
+              {TRIP_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {t.tripStatus[s]}
+                </option>
+              ))}
+            </SelectField>
+            <CoordsFields lat={form.originLat} lng={form.originLng} onLat={(v) => set('originLat', v)} onLng={(v) => set('originLng', v)} />
+            <TimeZoneSelect label={t.trips.homeTimezone} value={form.homeTimezone} onChange={(v) => set('homeTimezone', v)} />
+            <TextField label={t.trips.coverImage} optional type="url" hint={t.trips.coverHint} value={form.coverImageUrl} onChange={(e) => set('coverImageUrl', e.target.value)} />
+          </div>
+        </details>
         {error && (
           <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-[14px] text-danger">
             {error}

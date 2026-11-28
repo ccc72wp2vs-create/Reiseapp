@@ -64,7 +64,7 @@ import AfterTrip, { AfterTripHeader, AnniversaryBanner, afterEyebrow } from './A
 const ActivitySheet = lazy(() => import('../itinerary/ActivitySheet'));
 const ExpenseSheet = lazy(() => import('../wallet/ExpenseSheet'));
 const DestinationSheet = lazy(() => import('../trips/DestinationSheet'));
-const TripSheet = lazy(() => import('../trips/TripSheet'));
+const NewTripWizard = lazy(() => import('../trips/NewTripWizard'));
 
 /** Keeps the status bar dark while the dark hero image is behind it. */
 function useHeroStatusBar() {
@@ -737,7 +737,7 @@ function NoTrip() {
           }
         />
       </div>
-      <Suspense fallback={null}>{createOpen && <TripSheet open onClose={() => setCreateOpen(false)} />}</Suspense>
+      <Suspense fallback={null}>{createOpen && <NewTripWizard onClose={() => setCreateOpen(false)} />}</Suspense>
     </div>
   );
 }
