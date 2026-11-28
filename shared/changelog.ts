@@ -26,7 +26,7 @@ export const CHANGELOG: ChangeEntry[] = [
       {
         icon: 'sparkles',
         title: 'Startseite nach der Reise',
-        text: 'Nach der Rückkehr zeigt die Startseite, was noch offen ist, einen Rückblick in Zahlen – und „Nächste Reise planen“ – wer mitkommt, wählst du selbst.',
+        text: 'Nach der Rückkehr zeigt die Startseite, was noch offen ist, einen Rückblick in Zahlen und „Nächste Reise planen“ mit frei wählbaren Mitreisenden.',
       },
     ],
   },

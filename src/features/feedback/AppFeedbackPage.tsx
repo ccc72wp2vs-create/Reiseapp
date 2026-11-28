@@ -1,5 +1,5 @@
 /** Answers to the app questions – only the trip owner can open this. */
-import { MessageSquareHeart } from 'lucide-react';
+import { MessageCircle, MessageSquareHeart, ThumbsUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { AppFeedbackDto, AppFeatureKey } from '../../../shared/types';
 import { PageHeader, useTrip } from '../../components/AppShell';
@@ -59,8 +59,16 @@ export default function AppFeedbackPage() {
                     <span className="font-semibold text-text-2">{i.authorName ?? '?'}</span> · {formatDateTime(i.updatedAt)}
                     {i.again ? ` · ${t.feedback.againQ} ${t.feedback.again[i.again]}` : ''}
                   </p>
-                  {i.helpful.length > 0 && <p className="mt-1 text-[14px]">👍 {i.helpful.map((k) => t.feedback.features[k]).join(', ')}</p>}
-                  {i.missing && <p className="mt-1 whitespace-pre-wrap text-[14px]">💬 {i.missing}</p>}
+                  {i.helpful.length > 0 && (
+                    <p className="mt-1.5 flex items-start gap-2 text-[14px]">
+                      <ThumbsUp size={15} className="mt-0.5 shrink-0 text-accent" /> {i.helpful.map((k) => t.feedback.features[k]).join(', ')}
+                    </p>
+                  )}
+                  {i.missing && (
+                    <p className="mt-1.5 flex items-start gap-2 whitespace-pre-wrap text-[14px]">
+                      <MessageCircle size={15} className="mt-0.5 shrink-0 text-accent" /> {i.missing}
+                    </p>
+                  )}
                 </div>
               ))}
             </Card>

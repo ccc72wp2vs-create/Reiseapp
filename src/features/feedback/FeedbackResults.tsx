@@ -1,5 +1,5 @@
 /** "Eure Bewertung" in the recap: rating, stop ranking, awards, highlights. */
-import { Award, Star } from 'lucide-react';
+import { Star, Trophy } from 'lucide-react';
 import { Link } from 'react-router';
 import { summarizeFeedback } from '../../../shared/feedbackSummary';
 import type { TripSnapshot } from '../../../shared/types';
@@ -70,7 +70,7 @@ export default function FeedbackResults({ snap, userId }: { snap: TripSnapshot; 
           <Card className="divide-y divide-line">
             {s.awards.map((a) => (
               <div key={a.key} className="flex items-center gap-3 p-4">
-                <Award size={18} className="shrink-0 text-warn" />
+                <Trophy size={18} className="shrink-0 text-accent" />
                 <span className="min-w-0 flex-1 text-[14px] text-text-2">{t.feedback.awards[a.key]}</span>
                 <span className="font-semibold">{a.winners.map(name).join(' & ')}</span>
               </div>

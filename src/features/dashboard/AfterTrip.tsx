@@ -3,7 +3,7 @@
  * (transfers, deposits, cash, rating), a recap preview, and what comes next
  * (plan the next trip, archive this one). Plus the anniversary banner.
  */
-import { Archive, ArrowRight, CalendarPlus, Check, PartyPopper, Receipt, Sparkles, Star, X } from 'lucide-react';
+import { Archive, ArrowRight, CalendarPlus, Check, Heart, PartyPopper, Receipt, Sparkles, Star, Trophy, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { cashBalances } from '../../../shared/cash';
@@ -178,14 +178,21 @@ export default function AfterTrip({ snap, today, viewerTravelerId }: { snap: Tri
           {(fs.avgRating != null || fs.stops[0] || fs.awards[0]) && (
             <ul className="mt-3 space-y-1 border-t border-line pt-3 text-[14px]">
               {fs.avgRating != null && (
-                <li className="flex items-center gap-2">
-                  <Star size={15} className="text-warn" fill="currentColor" /> {t.after.avg(fs.avgRating.toLocaleString('de-DE'), fs.count)}
+                <li className="flex items-center gap-2.5">
+                  <Star size={16} className="shrink-0 text-accent" /> {t.after.avg(fs.avgRating.toLocaleString('de-DE'), fs.count)}
                 </li>
               )}
-              {fs.stops[0] && <li>❤️ {t.after.favStop(fs.stops[0].name)}</li>}
+              {fs.stops[0] && (
+                <li className="flex items-center gap-2.5">
+                  <Heart size={16} className="shrink-0 text-accent" /> {t.after.favStop(fs.stops[0].name)}
+                </li>
+              )}
               {fs.awards.slice(0, 2).map((a) => (
-                <li key={a.key}>
-                  🏆 {t.feedback.awards[a.key]}: <span className="font-semibold">{a.winners.map(name).join(' & ')}</span>
+                <li key={a.key} className="flex items-center gap-2.5">
+                  <Trophy size={16} className="shrink-0 text-accent" />
+                  <span>
+                    {t.feedback.awards[a.key]}: <span className="font-semibold">{a.winners.map(name).join(' & ')}</span>
+                  </span>
                 </li>
               ))}
             </ul>
