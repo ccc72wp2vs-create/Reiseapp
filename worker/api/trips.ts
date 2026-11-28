@@ -139,23 +139,30 @@ trips.post('/:tripId/archive', async (c) => {
 });
 
 /**
- * "Nächste Reise planen": a new trip that takes over the people of this one
- * (members with their roles, travelers incl. partners and payment details)
- * and optionally the packing lists (all items unpacked). Nothing else.
+ * "Nächste Reise planen": a new trip that takes over the people who come
+ * along (chosen; members with their roles, travelers incl. partners among
+ * them and payment details) and optionally the packing lists (all items
+ * unpacked; lists of people not coming stay behind). Nothing else.
  */
 trips.post('/:tripId/copy', async (c) => {
   requireRole(c, 'owner');
   const src = c.get('trip').tripId;
   const user = currentUser(c);
-  const { packing, ...input } = await parseJson(c, tripCreateSchema.and(z.object({ packing: z.boolean().default(true) })));
+  const { packing, travelerIds, ...input } = await parseJson(
+    c,
+    tripCreateSchema.and(z.object({ packing: z.boolean().default(true), /** Who comes along (others stay behind); omitted = only me. */ travelerIds: z.array(z.string().uuid()).max(50).default([]) })),
+  );
   const db = c.env.DB;
   const { tripId, ownerTravelerId, stmts } = createTripStatements(db, user, input);
   const now = nowIso();
-  const members = (await db.prepare('SELECT user_id, role FROM trip_members WHERE trip_id = ? AND user_id != ?').bind(src, user.id).all<{ user_id: string; role: string }>()).results;
-  for (const m of members) stmts.push(db.prepare('INSERT INTO trip_members (trip_id, user_id, role, created_at) VALUES (?, ?, ?, ?)').bind(tripId, m.user_id, m.role, now));
   const travelers = (
     await db.prepare('SELECT id, name, user_id, color, sort_order, paypal_me, iban, partner_id FROM travelers WHERE trip_id = ? ORDER BY sort_order').bind(src).all<Record<string, string | number | null>>()
-  ).results;
+  ).results.filter((x) => x.user_id === user.id || travelerIds.includes(String(x.id)));
+  const comingUsers = new Set(travelers.map((x) => x.user_id).filter(Boolean));
+  const members = (await db.prepare('SELECT user_id, role FROM trip_members WHERE trip_id = ? AND user_id != ?').bind(src, user.id).all<{ user_id: string; role: string }>()).results.filter((m) =>
+    comingUsers.has(m.user_id),
+  );
+  for (const m of members) stmts.push(db.prepare('INSERT INTO trip_members (trip_id, user_id, role, created_at) VALUES (?, ?, ?, ?)').bind(tripId, m.user_id, m.role, now));
   const idMap = new Map<string, string>();
   for (const x of travelers) idMap.set(String(x.id), x.user_id === user.id ? ownerTravelerId : uuid());
   for (const x of travelers) {
@@ -174,7 +181,9 @@ trips.post('/:tripId/copy', async (c) => {
     if (x.partner_id && idMap.has(String(x.partner_id)))
       stmts.push(db.prepare('UPDATE travelers SET partner_id = ? WHERE id = ?').bind(idMap.get(String(x.partner_id)), idMap.get(String(x.id))));
   if (packing) {
-    const lists = (await db.prepare('SELECT id, owner_user_id, visibility, name FROM packing_lists WHERE trip_id = ? AND is_template = 0').bind(src).all<Record<string, string>>()).results;
+    const lists = (await db.prepare('SELECT id, owner_user_id, visibility, name FROM packing_lists WHERE trip_id = ? AND is_template = 0').bind(src).all<Record<string, string>>()).results.filter(
+      (l) => l.owner_user_id === user.id || comingUsers.has(l.owner_user_id),
+    );
     for (const l of lists) {
       const nl = uuid();
       stmts.push(

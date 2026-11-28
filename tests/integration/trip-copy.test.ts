@@ -22,7 +22,15 @@ describe('next trip from this one', () => {
     await owner.patch(`/trips/${src}/packing/items/${item.id}`, { packed: true, version: item.version });
     await owner.post(`/trips/${src}/expenses`, { title: 'x', amountMinor: 100, currency: 'EUR', date: '2026-11-07', category: 'food', paidByTravelerId: me.id, splitMethod: 'equal', splits: [{ travelerId: me.id }] });
 
-    const r = await owner.post(`/trips/${src}/copy`, { name: 'Japan 2027', startDate: '2027-04-01', endDate: '2027-04-15', baseCurrency: 'EUR' });
+    // default: only me
+    const solo = await owner.post(`/trips/${src}/copy`, { name: 'Solo', startDate: '2027-02-01', endDate: '2027-02-05', baseCurrency: 'EUR', packing: false });
+    const soloSnap = (await owner.get(`/trips/${solo.body.trip.id}/snapshot`)).body;
+    expect(soloSnap.members).toHaveLength(1);
+    expect(soloSnap.travelers.map((x: { name: string }) => x.name)).toEqual([me.name]);
+    expect(soloSnap.packingLists).toHaveLength(0);
+
+    const lilliT = (await owner.get(`/trips/${src}/snapshot`)).body.travelers.find((x: { name: string }) => x.name === 'Lilli');
+    const r = await owner.post(`/trips/${src}/copy`, { name: 'Japan 2027', startDate: '2027-04-01', endDate: '2027-04-15', baseCurrency: 'EUR', travelerIds: [tim.id, annika.id, lilliT.id] });
     expect(r.status).toBe(201);
     const snap = (await owner.get(`/trips/${r.body.trip.id}/snapshot`)).body;
     expect(snap.trip.name).toBe('Japan 2027');

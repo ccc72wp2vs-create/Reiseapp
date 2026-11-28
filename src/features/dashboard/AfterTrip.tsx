@@ -238,6 +238,9 @@ function NextTripSheet({ snap, onClose }: { snap: TripSnapshot; onClose: () => v
   const [start, setStart] = useState(`${year}-06-01`);
   const [end, setEnd] = useState(`${year}-06-14`);
   const [packing, setPacking] = useState(true);
+  const { me } = useTrip();
+  const others = snap.travelers.filter((x) => x.id !== me?.id);
+  const [coming, setComing] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function create() {
@@ -256,6 +259,7 @@ function NextTripSheet({ snap, onClose }: { snap: TripSnapshot; onClose: () => v
         originLat: snap.trip.originLat ?? undefined,
         originLng: snap.trip.originLng ?? undefined,
         packing,
+        travelerIds: coming,
       });
       await tripsList.load();
       await tripStore.select(trip.id);
@@ -290,7 +294,29 @@ function NextTripSheet({ snap, onClose }: { snap: TripSnapshot; onClose: () => v
           <TextField label={t.trips.startDate} type="date" value={start} onChange={(e) => setStart(e.target.value)} />
           <TextField label={t.trips.endDate} type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
         </div>
-        <p className="text-[13px] leading-snug text-text-2">{t.after.takesOver(snap.travelers.map((x) => x.name).join(', '))}</p>
+        {others.length > 0 && (
+          <div>
+            <p className="mb-2 text-[13px] font-semibold text-text-2">{t.after.whoComes}</p>
+            <div className="flex flex-wrap gap-2">
+              {others.map((x) => {
+                const on = coming.includes(x.id);
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setComing((c) => (on ? c.filter((id) => id !== x.id) : [...c, x.id]))}
+                    className={cx('inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold', on ? 'border-transparent bg-text text-bg' : 'border-line bg-surface text-text-2')}
+                  >
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: x.color }} />
+                    {x.name}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[12px] leading-snug text-text-3">{t.after.whoComesHint}</p>
+          </div>
+        )}
         <Toggle label={t.after.packing} checked={packing} onChange={setPacking} />
         {error && (
           <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-[14px] text-danger">
