@@ -82,11 +82,38 @@ export function AppShell() {
       <div className="statusbar-backdrop" aria-hidden />
       <SyncIndicator />
       <main className="pb-nav">
-        <Outlet />
+        <TripGuard />
       </main>
       <AssistantButton />
       <BottomNav />
       <WhatsNewOnUpdate />
+    </div>
+  );
+}
+
+/** Pages that work without an open trip; all others need one. */
+const NO_TRIP_PATHS = ['/', '/reisen', '/kasse', '/mehr', '/einstellungen', '/installieren'];
+
+/** Instead of an endless skeleton on trip pages when no trip is open. */
+function TripGuard() {
+  const { tripId } = useTripState();
+  const { trips } = useTrips();
+  const { pathname } = useLocation();
+  if (!trips || tripId || NO_TRIP_PATHS.includes(pathname)) return <Outlet />;
+  return (
+    <div className="px-safe pt-safe">
+      <div className="mx-auto max-w-sm pt-24 text-center">
+        <p className="font-display text-[26px] font-semibold">{t.noTripGuard.title}</p>
+        <p className="mt-2 text-[15px] leading-snug text-text-2">{t.noTripGuard.text}</p>
+        <div className="mt-6 flex justify-center gap-2">
+          <NavLink to="/" className="inline-flex h-11 items-center rounded-full bg-accent px-5 font-semibold text-accent-ink">
+            {t.noTripGuard.home}
+          </NavLink>
+          <NavLink to="/reisen" className="inline-flex h-11 items-center rounded-full border border-line bg-surface px-5 font-semibold">
+            {t.noTripGuard.pick}
+          </NavLink>
+        </div>
+      </div>
     </div>
   );
 }

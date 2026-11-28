@@ -1,6 +1,6 @@
-import { Briefcase, ChevronRight, CloudOff, Download, FlaskConical, Languages, Lightbulb, ListTodo, Luggage, MessageSquareHeart, Search, Star, Wand2, Map, Settings, Siren, Receipt, Smartphone, Sparkles, Ticket, Trash2, Users } from 'lucide-react';
+import { ChevronRight, CloudOff, Download, FlaskConical, Languages, Lightbulb, ListTodo, Luggage, MessageSquareHeart, Search, Star, Wand2, Map, Settings, Siren, Receipt, Smartphone, Sparkles, Ticket, Trash2, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { WhatsNewSheet } from '../../components/WhatsNew';
 import { PageHeader, useTrip } from '../../components/AppShell';
 import { OfflineCapabilities } from '../../components/SyncStatus';
@@ -28,8 +28,13 @@ function Row({ to, icon, label, hint, onClick }: { to?: string; icon: ReactNode;
 }
 
 export default function MorePage() {
-  const { snap, isOwner } = useTrip();
+  const { snap, isOwner, state } = useTrip();
   const { trips } = useTrips();
+  const navigate = useNavigate();
+  const [endOpen, setEndOpen] = useState(false);
+  // Without an open trip only what exists nowhere else (Reisen, Kasse, + are in the tab bar).
+  const noTrip = !state.tripId;
+  const ownedTrip = noTrip ? [...(trips ?? [])].filter((x) => x.role === 'owner' && !x.isDemo).sort((a, b) => b.endDate.localeCompare(a.endDate))[0] : undefined;
   const online = useOnline();
   const [offlineOpen, setOfflineOpen] = useState(false);
   const [confirmDemo, setConfirmDemo] = useState(false);
@@ -57,24 +62,42 @@ export default function MorePage() {
     <div>
       <PageHeader title={t.more.title} />
       <div className="px-safe">
+        {noTrip ? (
+          ownedTrip && (
+            <>
+              <SectionTitle>{t.more.yours}</SectionTitle>
+              <ul className="overflow-hidden rounded-[1.5rem] border border-line bg-surface">
+                <Row
+                  onClick={async () => {
+                    await tripStore.select(ownedTrip.id);
+                    navigate('/app-feedback');
+                  }}
+                  icon={<MessageSquareHeart size={19} />}
+                  label={t.feedback.appTitle}
+                  hint={`${t.feedback.appRowHint} · ${ownedTrip.name}`}
+                />
+              </ul>
+            </>
+          )
+        ) : (
+        <>
         <SectionTitle>{t.more.trip}</SectionTitle>
         <ul className="overflow-hidden rounded-[1.5rem] border border-line bg-surface">
-          <Row to="/reisen" icon={<Briefcase size={19} />} label={t.trips.title} hint={snap?.trip.name} />
           <Row to="/reise" icon={<Users size={19} />} label={t.trips.overview} hint={`${t.destinations.title} · ${t.travelers.title}`} />
           <Row to="/route" icon={<Map size={19} />} label={t.trips.route} />
           <Row to="/todos" icon={<ListTodo size={19} />} label={t.todos.title} hint={snap?.todos?.length ? t.todos.hint((snap.todos ?? []).filter((x) => !x.done).length, 0) : t.todos.quickHint} />
           <Row to="/plan?ansicht=ideen" icon={<Lightbulb size={19} />} label={t.ideas.moreRow} hint={t.ideas.moreHint} />
           <Row to="/buchungen" icon={<Ticket size={19} />} label={t.bookings.title} hint={snap ? `${snap.bookings.length}` : undefined} />
-          <Row to="/abschluss" icon={<Star size={19} />} label={t.feedback.moreRow} hint={t.feedback.moreHint} />
+          <Row onClick={() => setEndOpen(true)} icon={<Star size={19} />} label={t.more.tripEnd} hint={t.more.tripEndHint} />
           {isOwner && <Row to="/app-feedback" icon={<MessageSquareHeart size={19} />} label={t.feedback.appTitle} hint={t.feedback.appRowHint} />}
-          <Row to="/rueckblick" icon={<Sparkles size={19} />} label={t.recap.title} hint={t.recap.share} />
-          <Row to="/abrechnung" icon={<Receipt size={19} />} label={t.report.title} hint={t.report.hintRow} />
           {phraseLang && <Row to="/sprache" icon={<Languages size={19} />} label={`${t.phrasebook.titleGeneric}: ${LANG_NAMES[phraseLang]}`} hint={t.phrasebook.eyebrow} />}
           <Row to="/suche" icon={<Search size={19} />} label={t.search.title} hint={t.search.open} />
           {snap && <Row to="/datenpflege" icon={<Wand2 size={19} />} label={t.dataCare.title} hint={hygieneIssues(snap).length ? t.dataCare.rowCount(hygieneIssues(snap).length) : t.dataCare.row} />}
           <Row to="/notfall" icon={<Siren size={19} />} label={t.emergency.title} hint={t.emergency.eyebrow} />
           <Row to="/packliste" icon={<Luggage size={19} />} label={t.packing.title} hint={items.length ? t.packing.progress(items.filter((i) => i.packed).length, items.length) : undefined} />
         </ul>
+        </>
+        )}
 
         <SectionTitle>{t.more.app}</SectionTitle>
         <ul className="overflow-hidden rounded-[1.5rem] border border-line bg-surface">
@@ -115,6 +138,13 @@ export default function MorePage() {
         </p>
       </div>
       {newsOpen && <WhatsNewSheet onClose={() => setNewsOpen(false)} />}
+      <Sheet open={endOpen} onClose={() => setEndOpen(false)} title={t.more.tripEnd}>
+        <ul className="-mx-4 overflow-hidden">
+          <Row to="/abschluss" icon={<Star size={19} />} label={t.feedback.moreRow} hint={t.feedback.moreHint} />
+          <Row to="/rueckblick" icon={<Sparkles size={19} />} label={t.recap.title} hint={t.recap.share} />
+          <Row to="/abrechnung" icon={<Receipt size={19} />} label={t.report.title} hint={t.report.hintRow} />
+        </ul>
+      </Sheet>
       <Sheet open={offlineOpen} onClose={() => setOfflineOpen(false)} title={t.more.offline}>
         <OfflineCapabilities />
       </Sheet>

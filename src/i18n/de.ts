@@ -912,6 +912,12 @@ export const de = {
     note: 'Klärung nötig',
   },
   calendar: { prev: 'Vorheriger Monat', next: 'Nächster Monat' },
+  noTripGuard: {
+    title: 'Keine Reise geöffnet',
+    text: 'Diese Seite gehört zu einer Reise. Öffne eine Reise oder geh zurück zur Startseite.',
+    home: 'Zur Startseite',
+    pick: 'Reise wählen',
+  },
   myWallet: {
     title: 'Meine Kasse',
     eyebrow: 'Deine Reisekosten',
@@ -1477,6 +1483,9 @@ export const de = {
     deleteDemoConfirm: 'Alle Demo-Reisen löschen? Echte Reisen bleiben unverändert.',
     loadDemo: 'Demo-Reise laden',
     planned: 'Geplant',
+    yours: 'Für dich',
+    tripEnd: 'Reiseende',
+    tripEndHint: 'Reise abschließen · Rückblick · Endabrechnung',
     plannedFeatures: 'In Vorbereitung',
     plannedList: ['Wettervorhersage', 'Fotoerinnerungen'],
     version: 'Version',

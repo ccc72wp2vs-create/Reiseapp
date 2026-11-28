@@ -682,3 +682,32 @@ test('no current trip: personal home with ideas and archive cards, nav Start · 
     for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: false }, headers: h });
   }
 });
+
+test('Mehr without an open trip: no trip rows, no duplicates; trip pages show a clear hint', async ({ page }) => {
+  const h = { 'x-travio-csrf': '1' };
+  const trips = (await (await page.request.get('/api/v1/trips')).json()).trips as { id: string }[];
+  for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: true }, headers: h });
+  try {
+    await page.reload();
+    await page.getByText('Zeit fürs nächste Abenteuer?').waitFor();
+    await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Mehr' }).click();
+    await expect(page.getByRole('link', { name: /Einstellungen/ })).toBeVisible();
+    for (const n of ['Meine Reisen', 'Buchungen', 'Packliste', 'Reiseroute', 'To-dos']) await expect(page.getByRole('link', { name: new RegExp(`^${n}`) })).toHaveCount(0);
+    await page.goto('/buchungen');
+    await expect(page.getByText('Keine Reise geöffnet')).toBeVisible();
+    await page.getByRole('link', { name: 'Zur Startseite' }).click();
+    await expect(page.getByText('Zeit fürs nächste Abenteuer?')).toBeVisible();
+  } finally {
+    for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: false }, headers: h });
+  }
+});
+
+test('Mehr with a trip: "Reiseende" groups Reise abschließen, Rückblick and Endabrechnung', async ({ page }) => {
+  await page.goto('/mehr');
+  await expect(page.getByRole('link', { name: /^Meine Reisen/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Reiseende/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Reiseende' });
+  await expect(sheet.getByRole('link', { name: /^Rückblick/ })).toBeVisible();
+  await sheet.getByRole('link', { name: /^Endabrechnung/ }).click();
+  await expect(page).toHaveURL(/abrechnung/);
+});
