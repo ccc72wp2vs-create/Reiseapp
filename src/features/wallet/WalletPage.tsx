@@ -26,8 +26,9 @@ import { Badge, Button, Card, Chip, ConfirmDialog, EmptyState, Field, IconButton
 import { t } from '../../i18n';
 import { http } from '../../lib/api';
 import { formatDate, formatDateShort, formatRate, money } from '../../lib/format';
-import { tripStore, useOnline } from '../../lib/store';
+import { tripStore, useOnline, useTrips } from '../../lib/store';
 import { CashCard } from './Cash';
+import PersonalWallet from './PersonalWallet';
 
 const ExpenseSheet = lazy(() => import('./ExpenseSheet'));
 const SettlementSheet = lazy(() => import('./SettlementSheet'));
@@ -35,7 +36,10 @@ const ReceiptSplitSheet = lazy(() => import('./ReceiptSplitSheet'));
 const PaySheet = lazy(() => import('./PaySheet'));
 
 export default function WalletPage() {
-  const { snap } = useTrip();
+  const { snap, state } = useTrip();
+  const { trips } = useTrips();
+  // No current trip (all archived): the personal wallet across all trips.
+  if (!state.tripId && trips) return <PersonalWallet />;
   if (!snap) {
     return (
       <div className="space-y-4 px-safe pt-safe">

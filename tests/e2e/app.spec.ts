@@ -654,7 +654,7 @@ test('after the trip: home shows what is open, recap preview and "Nächste Reise
   await expect(page.getByRole('button', { name: 'Erste Station hinzufügen' })).toBeVisible();
 });
 
-test('no current trip: personal home with ideas and archive cards, nav Start · Reisen · + · Rückblick · Mehr', async ({ page }) => {
+test('no current trip: personal home with ideas and archive cards, nav Start · Reisen · + · Kasse · Mehr', async ({ page }) => {
   const h = { 'x-travio-csrf': '1' };
   const trips = (await (await page.request.get('/api/v1/trips')).json()).trips as { id: string; name: string }[];
   for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: true }, headers: h });
@@ -669,6 +669,13 @@ test('no current trip: personal home with ideas and archive cards, nav Start · 
     await nav.getByRole('button', { name: 'Neue Reise' }).click();
     await expect(page.getByRole('heading', { name: 'Wohin geht die Reise?' })).toBeVisible();
     await page.getByRole('button', { name: 'Abbrechen' }).click();
+    // personal wallet across all trips
+    await nav.getByRole('link', { name: 'Kasse' }).click();
+    await expect(page.getByRole('heading', { name: 'Meine Kasse' })).toBeVisible();
+    await expect(page.getByText('Deine Reisekosten gesamt')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Thailand 2026/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Meine Ausgaben als PDF' })).toBeVisible();
+    await nav.getByRole('link', { name: 'Start' }).click();
     await page.getByRole('button', { name: /^Thailand 2026/ }).first().click();
     await expect(page).toHaveURL(/rueckblick/);
   } finally {

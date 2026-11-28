@@ -20,6 +20,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.26.0',
+    date: '2026-11-28',
+    items: [
+      {
+        icon: 'wallet',
+        title: 'Meine Kasse',
+        text: 'Ohne aktuelle Reise zeigt die Kasse, was dich jede Reise gekostet hat und wie viel insgesamt – mit offenen Beträgen, Kategorien, „Wir zwei“-Ansicht und PDF.',
+        to: '/kasse',
+      },
+    ],
+  },
+  {
     version: '2.25.0',
     date: '2026-11-28',
     items: [

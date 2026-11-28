@@ -1,6 +1,6 @@
-import { Briefcase, CalendarDays, Home, LayoutGrid, Plus, Sparkles, Wallet } from 'lucide-react';
+import { Briefcase, CalendarDays, Home, LayoutGrid, Plus, Wallet } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { AssistantButton } from '../features/assistant/AssistantButton';
 import { ROLE_RANK } from '../../shared/constants';
 import type { TripSnapshot } from '../../shared/types';
@@ -24,7 +24,7 @@ const NAV_NO_TRIP = [
   { to: '/', label: t.nav.home, icon: Home, end: true },
   { to: '/reisen', label: t.nav.trips, icon: Briefcase },
   { to: '+', label: '', icon: Plus },
-  { to: '#recap', label: t.nav.recap, icon: Sparkles },
+  { to: '/kasse', label: t.nav.wallet, icon: Wallet },
   { to: '/mehr', label: t.nav.more, icon: LayoutGrid },
 ];
 const NewTripWizard = lazy(() => import('../features/trips/NewTripWizard'));
@@ -91,28 +91,6 @@ export function AppShell() {
   );
 }
 
-/** Without a current trip: opens the recap of the most recent (archived) trip. */
-function LastRecapButton({ label, icon }: { label: string; icon: ReactNode }) {
-  const { trips } = useTrips();
-  const navigate = useNavigate();
-  const last = [...(trips ?? [])].filter((x) => !x.isDemo).sort((a, b) => b.endDate.localeCompare(a.endDate))[0];
-  return (
-    <button
-      type="button"
-      disabled={!last}
-      onClick={async () => {
-        if (!last) return;
-        await tripStore.select(last.id);
-        navigate('/rueckblick');
-      }}
-      className="group flex min-h-[52px] w-full flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold tracking-wide text-text-3 transition hover:text-text-2 disabled:opacity-40"
-    >
-      <span className="grid h-8 w-12 place-items-center rounded-full">{icon}</span>
-      {label}
-    </button>
-  );
-}
-
 function BottomNav() {
   const { tripId } = useTripState();
   const { trips } = useTrips();
@@ -125,10 +103,6 @@ function BottomNav() {
           to === '+' ? (
             <li key="plus" className="flex flex-1 items-start justify-center">
               {noTrip ? <NewTripPlus /> : <QuickAddButton />}
-            </li>
-          ) : to === '#recap' ? (
-            <li key="recap" className="flex-1">
-              <LastRecapButton label={label} icon={<Icon size={21} strokeWidth={2} />} />
             </li>
           ) : (
           <li key={to} className="flex-1">
