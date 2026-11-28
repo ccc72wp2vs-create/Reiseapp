@@ -30,7 +30,7 @@ const currencyName = (code: string) => {
   }
 };
 
-export default function NewTripWizard({ onClose, source }: { onClose: () => void; source?: TripSnapshot }) {
+export default function NewTripWizard({ onClose, source, initialIso }: { onClose: () => void; source?: TripSnapshot; /** Preselected country (from an idea on the home screen). */ initialIso?: string }) {
   const navigate = useNavigate();
   const online = useOnline();
   const { trips } = useTrips();
@@ -39,15 +39,16 @@ export default function NewTripWizard({ onClose, source }: { onClose: () => void
   const lastWithOrigin = past.find((x) => x.originName);
   const baseDefault = source?.trip.baseCurrency ?? past[0]?.baseCurrency ?? 'EUR';
 
-  const [step, setStep] = useState(0);
+  const preset = initialIso ? countryByIso(initialIso) : null;
+  const [step, setStep] = useState(preset ? 1 : 0);
   const [query, setQuery] = useState('');
-  const [country, setCountry] = useState<CountryEntry | { iso: null; name: string; currency: null } | null>(null);
+  const [country, setCountry] = useState<CountryEntry | { iso: null; name: string; currency: null } | null>(preset);
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
   const [start, setStart] = useState<string | null>(null);
   const [end, setEnd] = useState<string | null>(null);
   const [base, setBase] = useState(baseDefault);
-  const [local, setLocal] = useState('');
+  const [local, setLocal] = useState(preset && preset.currency !== baseDefault ? preset.currency : '');
   const [editMoney, setEditMoney] = useState(false);
   const [origin, setOrigin] = useState(lastWithOrigin ? { name: lastWithOrigin.originName!, lat: lastWithOrigin.originLat, lng: lastWithOrigin.originLng } : { name: '', lat: null as number | null, lng: null as number | null });
   const [editOrigin, setEditOrigin] = useState(!lastWithOrigin);

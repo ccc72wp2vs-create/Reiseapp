@@ -653,3 +653,25 @@ test('after the trip: home shows what is open, recap preview and "Nächste Reise
   await expect(page.getByText(`Japan ${info.project.name}`).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Erste Station hinzufügen' })).toBeVisible();
 });
+
+test('no current trip: personal home with ideas and archive cards, nav Start · Reisen · + · Rückblick · Mehr', async ({ page }) => {
+  const h = { 'x-travio-csrf': '1' };
+  const trips = (await (await page.request.get('/api/v1/trips')).json()).trips as { id: string; name: string }[];
+  for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: true }, headers: h });
+  try {
+    await page.reload();
+    await expect(page.getByText('Zeit fürs nächste Abenteuer?')).toBeVisible();
+    await expect(page.getByText(/\d+ Reisen? · \d+ Reisetage/)).toBeVisible();
+    await expect(page.getByText('Nochmal nach Thailand?')).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+    await expect(nav.getByRole('link', { name: 'Reisen' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Plan' })).toHaveCount(0);
+    await nav.getByRole('button', { name: 'Neue Reise' }).click();
+    await expect(page.getByRole('heading', { name: 'Wohin geht die Reise?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await page.getByRole('button', { name: /^Thailand 2026/ }).first().click();
+    await expect(page).toHaveURL(/rueckblick/);
+  } finally {
+    for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: false }, headers: h });
+  }
+});

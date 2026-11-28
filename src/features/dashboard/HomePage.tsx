@@ -31,7 +31,7 @@ import {
   transferReminders,
   tripPhase,
 } from '../../../shared/trip';
-import type { TripSnapshot, TripSummaryDto } from '../../../shared/types';
+import type { TripSnapshot } from '../../../shared/types';
 import { pickDefaultTrip, useTrip } from '../../components/AppShell';
 import { CoverArt, Logo } from '../../components/CoverArt';
 import { BookingBadges, BookingIcon, CategoryIcon, ExpenseIcon, IconTile, ModeIcon } from '../../components/status';
@@ -60,6 +60,7 @@ import HomewardCard from './HomewardCard';
 import { LowCashHint } from '../wallet/Cash';
 import { activityIncludes } from '../../../shared/trip';
 import AfterTrip, { AfterTripHeader, AnniversaryBanner, afterEyebrow } from './AfterTrip';
+import NoTripHome from './NoTripHome';
 
 const ActivitySheet = lazy(() => import('../itinerary/ActivitySheet'));
 const ExpenseSheet = lazy(() => import('../wallet/ExpenseSheet'));
@@ -86,7 +87,10 @@ export function HomePage() {
   const { state, snap } = useTrip();
   const { trips } = useTrips();
 
-  if (trips && !state.tripId && !trips.some((x) => !x.archivedAt)) return <NoTrip archived={trips.filter((x) => x.archivedAt && !x.isDemo)} />;
+  if (trips && !state.tripId && !trips.some((x) => !x.archivedAt)) {
+    const archived = trips.filter((x) => x.archivedAt && !x.isDemo);
+    return archived.length ? <NoTripHome archived={archived} /> : <NoTrip />;
+  }
   if (state.status === 'error' && !snap) {
     return (
       <div className="px-safe pt-safe">
@@ -680,9 +684,8 @@ function stopLabel(d: TripSnapshot['destinations'][number], today: string, n: nu
 // No trip yet
 // ---------------------------------------------------------------------------
 
-function NoTrip({ archived = [] }: { archived?: TripSummaryDto[] }) {
+function NoTrip() {
   const online = useOnline();
-  const navigate = useNavigate();
   const [busy, setBusy] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -709,40 +712,10 @@ function NoTrip({ archived = [] }: { archived?: TripSummaryDto[] }) {
           <Logo size={32} className="pt-2 text-sand" />
         </div>
         <div className="absolute inset-x-0 bottom-0 px-safe pb-7 text-[#f5f9fc]">
-          <h1 className="font-display text-[44px] font-semibold leading-none">{archived.length ? t.home.noCurrentTrip : t.home.noTrip}</h1>
+          <h1 className="font-display text-[44px] font-semibold leading-none">{t.home.noTrip}</h1>
         </div>
       </section>
-      {archived.length > 0 && (
-        <div className="px-safe pt-6">
-          <Button size="lg" block icon={<Plus size={18} />} disabled={!online} onClick={() => setCreateOpen(true)}>
-            {t.after.nextTrip}
-          </Button>
-          <p className="mb-2 mt-6 text-[12px] font-semibold uppercase tracking-[0.14em] text-text-3">{t.home.archiveTitle}</p>
-          <ul className="space-y-2.5">
-            {archived.map((x) => (
-              <li key={x.id}>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await tripStore.select(x.id);
-                    navigate('/rueckblick');
-                  }}
-                  className="flex w-full items-center gap-3 rounded-[1.25rem] border border-line bg-surface p-4 text-left"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{x.name}</span>
-                    <span className="block text-[13px] text-text-3">
-                      {formatDate(x.startDate)} – {formatDate(x.endDate)} · {t.home.viewRecap}
-                    </span>
-                  </span>
-                  <ArrowRight size={18} className="shrink-0 text-text-3" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div className={archived.length ? 'hidden' : 'px-safe pt-6'}>
+      <div className="px-safe pt-6">
         <EmptyState
           icon={<Sparkles size={26} />}
           title={t.app.tagline}

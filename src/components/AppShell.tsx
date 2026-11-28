@@ -1,6 +1,6 @@
-import { CalendarDays, Home, LayoutGrid, Plus, Wallet } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Briefcase, CalendarDays, Home, LayoutGrid, Plus, Sparkles, Wallet } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { AssistantButton } from '../features/assistant/AssistantButton';
 import { ROLE_RANK } from '../../shared/constants';
 import type { TripSnapshot } from '../../shared/types';
@@ -19,6 +19,32 @@ const NAV = [
   { to: '/kasse', label: t.nav.wallet, icon: Wallet },
   { to: '/mehr', label: t.nav.more, icon: LayoutGrid },
 ];
+/** Without a current trip Plan and Kasse would be empty: Reisen instead, "+" = new trip. */
+const NAV_NO_TRIP = [
+  { to: '/', label: t.nav.home, icon: Home, end: true },
+  { to: '/reisen', label: t.nav.trips, icon: Briefcase },
+  { to: '+', label: '', icon: Plus },
+  { to: '#recap', label: t.nav.recap, icon: Sparkles },
+  { to: '/mehr', label: t.nav.more, icon: LayoutGrid },
+];
+const NewTripWizard = lazy(() => import('../features/trips/NewTripWizard'));
+
+function NewTripPlus() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t.nav.newTrip}
+        onClick={() => setOpen(true)}
+        className="mx-auto -mt-5 grid h-14 w-14 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_10px_24px_-8px_var(--accent)] ring-[5px] ring-bg transition active:scale-95"
+      >
+        <Plus size={28} strokeWidth={2.4} />
+      </button>
+      <Suspense fallback={null}>{open && <NewTripWizard onClose={() => setOpen(false)} />}</Suspense>
+    </>
+  );
+}
 
 /** Picks the most relevant trip: ongoing → next upcoming → most recent. */
 export { pickDefaultTrip, bootTrip } from '../../shared/bootTrip';
@@ -65,14 +91,44 @@ export function AppShell() {
   );
 }
 
+/** Without a current trip: opens the recap of the most recent (archived) trip. */
+function LastRecapButton({ label, icon }: { label: string; icon: ReactNode }) {
+  const { trips } = useTrips();
+  const navigate = useNavigate();
+  const last = [...(trips ?? [])].filter((x) => !x.isDemo).sort((a, b) => b.endDate.localeCompare(a.endDate))[0];
+  return (
+    <button
+      type="button"
+      disabled={!last}
+      onClick={async () => {
+        if (!last) return;
+        await tripStore.select(last.id);
+        navigate('/rueckblick');
+      }}
+      className="group flex min-h-[52px] w-full flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold tracking-wide text-text-3 transition hover:text-text-2 disabled:opacity-40"
+    >
+      <span className="grid h-8 w-12 place-items-center rounded-full">{icon}</span>
+      {label}
+    </button>
+  );
+}
+
 function BottomNav() {
+  const { tripId } = useTripState();
+  const { trips } = useTrips();
+  const noTrip = !!trips && !tripId;
+  const items = noTrip ? NAV_NO_TRIP : NAV;
   return (
     <nav aria-label={t.nav.main} className="glass fixed inset-x-0 bottom-0 z-40 border-t border-line">
       <ul className="mx-auto flex max-w-3xl items-stretch justify-around px-2 pt-1.5" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0.5rem)' }}>
-        {NAV.map(({ to, label, icon: Icon, end }) =>
+        {items.map(({ to, label, icon: Icon, end }) =>
           to === '+' ? (
             <li key="plus" className="flex flex-1 items-start justify-center">
-              <QuickAddButton />
+              {noTrip ? <NewTripPlus /> : <QuickAddButton />}
+            </li>
+          ) : to === '#recap' ? (
+            <li key="recap" className="flex-1">
+              <LastRecapButton label={label} icon={<Icon size={21} strokeWidth={2} />} />
             </li>
           ) : (
           <li key={to} className="flex-1">

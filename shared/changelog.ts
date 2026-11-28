@@ -20,6 +20,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.25.0',
+    date: '2026-11-28',
+    items: [
+      {
+        icon: 'sparkles',
+        title: 'Archiv für dich allein',
+        text: 'Wer eine Reise archiviert, archiviert sie nur für sich – bei den anderen bleibt sie, bis sie selbst archivieren. Ohne aktuelle Reise zeigt die Startseite deine Reisebilanz, Ideen für die nächste Reise und das Archiv.',
+      },
+    ],
+  },
+  {
     version: '2.24.0',
     date: '2026-11-28',
     items: [
