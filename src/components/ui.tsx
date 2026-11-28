@@ -358,14 +358,15 @@ export function Segmented<T extends string>({
   );
 }
 
-export function Chip({ active, onClick, children, icon }: { active: boolean; onClick: () => void; children: ReactNode; icon?: ReactNode }) {
+export function Chip({ active, onClick, children, icon, disabled }: { active: boolean; onClick: () => void; children: ReactNode; icon?: ReactNode; disabled?: boolean }) {
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
+      disabled={disabled}
       className={cx(
-        'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[14px] font-semibold transition',
+        'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[14px] font-semibold transition disabled:opacity-40',
         active ? 'border-transparent bg-text text-bg' : 'border-line bg-surface text-text-2 hover:text-text',
       )}
     >

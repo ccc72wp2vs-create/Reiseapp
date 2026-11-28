@@ -6,7 +6,7 @@ import { useTripState } from '../../lib/store';
 const AssistantSheet = lazy(() => import('./AssistantSheet'));
 
 /** Hidden where it would sit on top of a map or when no trip is loaded. */
-const HIDDEN = ['/route', '/reisen'];
+const HIDDEN = ['/route', '/reisen', '/abschluss', '/app-feedback'];
 
 /** Small floating "Frag TRAVIO" button, bottom right above the tab bar. */
 export function AssistantButton() {

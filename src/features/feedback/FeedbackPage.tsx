@@ -44,7 +44,7 @@ export default function FeedbackPage() {
 const STEPS = 4;
 
 function Feedback({ snap }: { snap: TripSnapshot }) {
-  const { user } = useTrip();
+  const { user, isOwner } = useTrip();
   const online = useOnline();
   const navigate = useNavigate();
   const mine = (snap.feedback ?? []).find((f) => f.userId === user?.id);
@@ -114,6 +114,7 @@ function Feedback({ snap }: { snap: TripSnapshot }) {
               <Card key={d.id} className="space-y-3 p-4">
                 <p className="font-semibold">{d.name}</p>
                 <Stars value={stopAnswers[d.id]?.stars ?? null} onChange={(v) => setStop(d.id, { stars: v })} label={d.name} size={26} />
+                <p className="-mb-1 text-[13px] text-text-2">{t.feedback.stayLong}</p>
                 <Segmented
                   label={t.feedback.stayQ}
                   value={stopAnswers[d.id]?.stay ?? ''}
@@ -152,7 +153,7 @@ function Feedback({ snap }: { snap: TripSnapshot }) {
         {step === 3 && (
           <section className="space-y-4">
             <h2 className="font-display text-[24px] font-semibold leading-tight">{t.feedback.appQ}</h2>
-            <p className="text-[13px] text-text-3">{t.feedback.appPrivacy(owner?.displayName ?? t.feedback.ownerFallback)}</p>
+            <p className="text-[13px] text-text-3">{isOwner ? t.feedback.appPrivacyOwner : t.feedback.appPrivacy(owner?.displayName ?? t.feedback.ownerFallback)}</p>
             <div>
               <p className="mb-2 text-[14px] font-semibold">{t.feedback.helpfulQ}</p>
               <div className="flex flex-wrap gap-2">
@@ -160,6 +161,7 @@ function Feedback({ snap }: { snap: TripSnapshot }) {
                   <Chip
                     key={k}
                     active={helpful.includes(k)}
+                    disabled={!helpful.includes(k) && helpful.length >= 3}
                     onClick={() => setHelpful((h) => (h.includes(k) ? h.filter((x) => x !== k) : h.length < 3 ? [...h, k] : h))}
                   >
                     {t.feedback.features[k]}
@@ -168,6 +170,7 @@ function Feedback({ snap }: { snap: TripSnapshot }) {
               </div>
             </div>
             <TextAreaField label={t.feedback.missingQ} optional placeholder={t.feedback.missingHint} value={missing} onChange={(e) => setMissing(e.target.value)} />
+            <p className="text-[14px] font-semibold leading-snug">{t.feedback.againLong}</p>
             <Segmented
               label={t.feedback.againQ}
               value={again}
@@ -182,7 +185,11 @@ function Feedback({ snap }: { snap: TripSnapshot }) {
           </section>
         )}
 
-        <div className="mt-8 flex gap-2">
+        {/* Stays above the tab bar (and its "+") so the buttons are never covered. */}
+        <div
+          className="sticky z-30 -mx-4 mt-8 flex gap-2 bg-bg px-4 pb-8 pt-3"
+          style={{ bottom: 'calc(max(env(safe-area-inset-bottom), 0.5rem) + 3.4rem)' }}
+        >
           {step > 0 && (
             <Button variant="secondary" icon={<ArrowLeft size={17} />} onClick={() => setStep(step - 1)}>
               {t.feedback.back}
