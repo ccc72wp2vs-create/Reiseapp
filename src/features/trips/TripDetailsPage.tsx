@@ -177,7 +177,7 @@ function Details({ snap }: { snap: TripSnapshot }) {
           <a href={`/api/v1/trips/${trip.id}/export`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[14px] font-semibold">
             <Download size={16} /> {t.trips.export}
           </a>
-          {canEdit && (
+          {(
             <Button
               variant="secondary"
               icon={<Archive size={16} />}

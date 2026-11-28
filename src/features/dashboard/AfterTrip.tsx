@@ -63,7 +63,7 @@ export default function AfterTrip({ snap, today, viewerTravelerId }: { snap: Tri
   const notRated = snap.members.filter((m) => !feedback.some((f) => f.userId === m.userId));
   const allDone = report.transfers.length === 0 && deposits.length === 0 && rated;
   const daysSince = diffDays(snap.trip.endDate, today);
-  const askArchive = isOwner && !snap.trip.archivedAt && !archiveDismissed && (daysSince >= 7 || allDone);
+  const askArchive = !snap.trip.archivedAt && !archiveDismissed && (daysSince >= 7 || allDone);
 
   const recap = buildRecap(snap, today);
   const fs = summarizeFeedback(snap, feedback);

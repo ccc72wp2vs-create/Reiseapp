@@ -57,7 +57,7 @@ trips.post('/', async (c) => {
   const input = await parseJson(c, tripCreateSchema);
   const { tripId, stmts } = createTripStatements(c.env.DB, user, input);
   await c.env.DB.batch(stmts);
-  return c.json({ trip: await getTripDto(c.env.DB, tripId, 'owner') }, 201);
+  return c.json({ trip: await getTripDto(c.env.DB, tripId, 'owner', user.id) }, 201);
 });
 
 // ---------------------------------------------------------------------------
@@ -69,7 +69,7 @@ trips.use('/:tripId', loadTripAccess);
 
 trips.get('/:tripId', async (c) => {
   const t = c.get('trip');
-  return c.json({ trip: await getTripDto(c.env.DB, t.tripId, t.role) });
+  return c.json({ trip: await getTripDto(c.env.DB, t.tripId, t.role, currentUser(c).id) });
 });
 
 trips.get('/:tripId/snapshot', async (c) => {
@@ -88,7 +88,7 @@ trips.patch('/:tripId', async (c) => {
   requireRole(c, 'editor');
   const t = c.get('trip');
   const input = await parseJson(c, tripUpdateSchema);
-  const current = await getTripDto(c.env.DB, t.tripId, t.role);
+  const current = await getTripDto(c.env.DB, t.tripId, t.role, currentUser(c).id);
   if (!current) throw new ApiError('not_found', 'Reise nicht gefunden');
   const start = input.startDate ?? current.startDate;
   const end = input.endDate ?? current.endDate;
@@ -121,21 +121,21 @@ trips.patch('/:tripId', async (c) => {
   const res = await c.env.DB.prepare(`UPDATE trips SET ${sets.join(', ')} WHERE id = ? AND version = ?`)
     .bind(...vals, t.tripId, input.version)
     .run();
-  const updated = await getTripDto(c.env.DB, t.tripId, t.role);
+  const updated = await getTripDto(c.env.DB, t.tripId, t.role, currentUser(c).id);
   if (res.meta.changes === 0) {
     throw new ApiError('version_conflict', 'Die Reise wurde inzwischen geändert.', { current: updated });
   }
   return c.json({ trip: updated });
 });
 
+/** Personal: archives the trip only for the calling member (any role). */
 trips.post('/:tripId/archive', async (c) => {
-  requireRole(c, 'editor');
   const t = c.get('trip');
   const { archived } = await parseJson(c, z.object({ archived: z.boolean() }));
-  await c.env.DB.prepare('UPDATE trips SET archived_at = ?, version = version + 1, updated_at = ? WHERE id = ?')
-    .bind(archived ? nowIso() : null, nowIso(), t.tripId)
+  await c.env.DB.prepare('UPDATE trip_members SET archived_at = ? WHERE trip_id = ? AND user_id = ?')
+    .bind(archived ? nowIso() : null, t.tripId, currentUser(c).id)
     .run();
-  return c.json({ trip: await getTripDto(c.env.DB, t.tripId, t.role) });
+  return c.json({ trip: await getTripDto(c.env.DB, t.tripId, t.role, currentUser(c).id) });
 });
 
 /**
@@ -199,7 +199,7 @@ trips.post('/:tripId/copy', async (c) => {
     }
   }
   await db.batch(stmts);
-  return c.json({ trip: await getTripDto(db, tripId, 'owner') }, 201);
+  return c.json({ trip: await getTripDto(db, tripId, 'owner', user.id) }, 201);
 });
 
 trips.delete('/:tripId', async (c) => {

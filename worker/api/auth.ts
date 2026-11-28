@@ -295,7 +295,7 @@ invitations.post('/:token/accept', async (c) => {
   await c.env.DB.batch(stmts);
   if (createdAccount) await startSession(c, userId);
   const role = (await c.env.DB.prepare('SELECT role FROM trip_members WHERE trip_id = ? AND user_id = ?').bind(tripId, userId).first<{ role: 'owner' }>())!.role;
-  return c.json({ trip: await getTripDto(c.env.DB, tripId, role), user: await getUserDto(c.env.DB, userId) });
+  return c.json({ trip: await getTripDto(c.env.DB, tripId, role, userId), user: await getUserDto(c.env.DB, userId) });
 });
 
 export default auth;

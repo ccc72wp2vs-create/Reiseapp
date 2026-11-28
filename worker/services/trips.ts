@@ -36,7 +36,8 @@ export function tripRowToDto(row: Row, role: Role): TripDto {
     localCurrency: (row.local_currency as string) ?? null,
     description: (row.description as string) ?? null,
     status: row.status as TripDto['status'],
-    archivedAt: (row.archived_at as string) ?? null,
+    // Personal archive of the requesting member (trips.archived_at is legacy).
+    archivedAt: (row.member_archived_at as string) ?? null,
     originName: (row.origin_name as string) ?? null,
     originLat: (row.origin_lat as number) ?? null,
     originLng: (row.origin_lng as number) ?? null,
@@ -70,12 +71,12 @@ export const TRIP_COLUMNS: Record<string, string> = {
 export async function listTripsForUser(db: D1Database, userId: string): Promise<TripSummaryDto[]> {
   const { results } = await db
     .prepare(
-      `SELECT t.*, m.role,
+      `SELECT t.*, m.role, m.archived_at AS member_archived_at,
          (SELECT COUNT(*) FROM destinations d WHERE d.trip_id = t.id) AS destination_count,
          (SELECT COUNT(*) FROM travelers tr WHERE tr.trip_id = t.id) AS traveler_count
        FROM trips t JOIN trip_members m ON m.trip_id = t.id
        WHERE m.user_id = ?
-       ORDER BY t.archived_at IS NOT NULL, t.start_date`,
+       ORDER BY m.archived_at IS NOT NULL, t.start_date`,
     )
     .bind(userId)
     .all<Row>();
@@ -86,8 +87,11 @@ export async function listTripsForUser(db: D1Database, userId: string): Promise<
   }));
 }
 
-export async function getTripDto(db: D1Database, tripId: string, role: Role): Promise<TripDto | null> {
-  const row = await db.prepare('SELECT * FROM trips WHERE id = ?').bind(tripId).first<Row>();
+export async function getTripDto(db: D1Database, tripId: string, role: Role, userId: string | null = null): Promise<TripDto | null> {
+  const row = await db
+    .prepare('SELECT t.*, (SELECT m.archived_at FROM trip_members m WHERE m.trip_id = t.id AND m.user_id = ?) AS member_archived_at FROM trips t WHERE t.id = ?')
+    .bind(userId, tripId)
+    .first<Row>();
   return row ? tripRowToDto(row, role) : null;
 }
 
@@ -187,7 +191,7 @@ export async function buildSnapshot(
   role: Role,
   userId: string,
 ): Promise<TripSnapshot | null> {
-  const trip = await getTripDto(db, tripId, role);
+  const trip = await getTripDto(db, tripId, role, userId);
   if (!trip) return null;
   const [members, travelers, destinations, activities, places, bookings, expenses, settlements, exchangeRates, depositList, documents, packing] =
     await Promise.all([
