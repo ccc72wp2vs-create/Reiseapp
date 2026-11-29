@@ -315,6 +315,27 @@ VITE_MAP_ATTRIBUTION=&copy; MapTiler &copy; OpenStreetMap contributors
 
 Ist der Kartenanbieter nicht erreichbar, bleibt die Ortsliste vollständig nutzbar.
 
+## Sicherung (außerhalb von GitHub)
+
+Jeden Sonntag um 03:40 UTC schreibt der Worker eine komprimierte Kopie aller
+Tabellen in den kostenlosen KV-Speicher `travio-backups` (Binding `BACKUPS`),
+Schlüssel `backup/JJJJ-MM-TT.json.gz`, jeweils 35 Tage aufbewahrt (≈ die
+letzten fünf Wochen). Nicht enthalten: Anmeldesitzungen sowie die Dateiinhalte
+von Fotos und alten Belegen (zu groß – dafür gibt es D1 Time Travel).
+Herunterladen: Cloudflare-Dashboard → Storage & Databases → KV → travio-backups.
+
+## Nächste Reise, Fotos, Tagebuch
+
+- **Nächste Reise** (`/naechste-reise?reise=<id>`): Ziel-Ideen mit Stimmen und
+  freie Zeiträume pro Mitglied; die App berechnet gemeinsame Zeiträume (≥ 5 Tage).
+  Die Inhaberin/der Inhaber legt daraus die Reise an (Land + Daten vorbelegt).
+- **Fotos**: im Browser auf max. 1600 px JPEG verkleinert, in D1 gespeichert
+  (max. 400 pro Reise), im Rückblick nach Stationen sortiert; das erste Foto
+  dient als Titelbild im Archiv.
+- **Tagebuch**: eine kurze Notiz pro Person und Tag, für die Gruppe sichtbar.
+- **Belege löschen**: Nach Reiseende kann die Inhaberin/der Inhaber in der
+  Datenpflege alle gespeicherten Belegdateien auf einmal löschen.
+
 ## Erweiterungspunkte
 
 - **Wechselkurse:** `fx_source = 'provider'` ist im Datenmodell und UI vorgesehen; ein Anbieter wird serverseitig ergänzt (aktuell bewusst abgelehnt, solange keiner konfiguriert ist).

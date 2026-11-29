@@ -2,10 +2,13 @@
  * Compact travel-day card (today or tomorrow): check-out → departure →
  * arrival → check-in, plus what is still open. Taps lead to the bookings.
  */
-import { AlertTriangle, BedDouble, CheckCircle2, LogOut, MapPin } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { AlertTriangle, AlarmClock, BedDouble, CheckCircle2, LogOut, MapPin } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { TravelDay } from '../../../shared/travelday';
+import { departurePlan, type TravelDay } from '../../../shared/travelday';
+import type { BookingDto } from '../../../shared/types';
+import { http } from '../../lib/api';
+import { useOnline } from '../../lib/store';
 import { ModeIcon } from '../../components/status';
 import { cx } from '../../components/ui';
 import { t } from '../../i18n';
@@ -39,9 +42,52 @@ function Step({ icon, label, title, time, bookingId, field }: { icon: ReactNode;
   );
 }
 
-export function TravelDayCard({ day }: { day: TravelDay }) {
+interface DriveInfo {
+  available: boolean;
+  durationSec?: number;
+  to?: string;
+}
+
+/** Travel time to the departure point – asked once per booking and half day (map credits). */
+function useDrive(tripId: string, b: BookingDto | null, enabled: boolean): DriveInfo | null {
+  const online = useOnline();
+  const key = b ? `travio.drive.${b.id}.${b.fromLocation ?? ''}` : '';
+  const [info, setInfo] = useState<DriveInfo | null>(() => {
+    try {
+      const v = key ? (JSON.parse(localStorage.getItem(key) ?? 'null') as { at: number; info: DriveInfo } | null) : null;
+      return v && Date.now() - v.at < 12 * 3600_000 ? v.info : null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    if (!b || !enabled || info || !online || !b.fromLocation) return;
+    let alive = true;
+    http
+      .post<DriveInfo>(`/trips/${tripId}/maps/departure`, { bookingId: b.id })
+      .then((r) => {
+        if (!alive) return;
+        setInfo(r);
+        try {
+          localStorage.setItem(key, JSON.stringify({ at: Date.now(), info: r }));
+        } catch {
+          /* ignore */
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [b, enabled, info, online, tripId, key]);
+  return info;
+}
+
+export function TravelDayCard({ day, tripId }: { day: TravelDay; tripId: string }) {
   const { leg, checkout, checkin, issues } = day;
   const b = leg.booking;
+  const international = leg.from.kind === 'home' || leg.to.kind === 'home';
+  const drive = useDrive(tripId, b, !!b?.startTime && b.type !== 'car');
+  const plan = b ? departurePlan(b, international, drive?.available ? (drive.durationSec ?? null) : null) : null;
   const hotelTime = (list: typeof checkout, which: 'start' | 'end') => {
     const v = list.map((x) => (which === 'start' ? x.startTime : x.endTime)).find(Boolean);
     return v ? formatTime(v) : null;
@@ -49,6 +95,12 @@ export function TravelDayCard({ day }: { day: TravelDay }) {
   const steps: { icon: ReactNode; label: string; title: string; time: string | null; bookingId?: string; field?: 'startTime' | 'endTime' }[] = [];
   if (checkout.length)
     steps.push({ icon: <LogOut size={15} />, label: t.home.tdCheckout, title: checkout.map((x) => x.title).join(' · '), time: hotelTime(checkout, 'end'), bookingId: checkout[0].id, field: 'endTime' });
+  if (plan) {
+    const place = b!.type === 'flight' ? t.home.tdAirport : t.home.tdStation;
+    if (plan.leaveBy)
+      steps.push({ icon: <AlarmClock size={15} />, label: t.home.tdLeaveBy, title: t.home.tdDrive(plan.travelMin!, drive?.to ?? place), time: formatTime(plan.leaveBy) });
+    steps.push({ icon: <MapPin size={15} />, label: t.home.tdBeThere(place), title: `${b!.fromLocation ?? place} · ${t.home.tdBuffer(plan.bufferMin)}`, time: formatTime(plan.beThereBy) });
+  }
   steps.push({
     icon: <ModeIcon mode={leg.mode} />,
     label: t.home.tdDeparture,

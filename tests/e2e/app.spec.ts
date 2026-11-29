@@ -654,6 +654,31 @@ test('after the trip: home shows what is open, recap preview and "Nächste Reise
   await expect(page.getByRole('button', { name: 'Erste Station hinzufügen' })).toBeVisible();
 });
 
+test('next trip: ideas with votes and free dates', async ({ page }, info) => {
+  await page.clock.setFixedTime(new Date('2026-11-28T10:00:00Z'));
+  await page.reload();
+  await page.goto('/reisen');
+  await page.getByRole('button', { name: /Thailand 2026/ }).first().click();
+  await page.getByRole('link', { name: /Wohin & wann als Nächstes/ }).click();
+  await expect(page.getByRole('heading', { name: 'Wohin als Nächstes?' })).toBeVisible();
+  const idea = `Lissabon ${info.project.name}`;
+  await page.getByLabel('Idee hinzufügen').first().fill(idea);
+  await page.getByRole('button', { name: 'Idee hinzufügen' }).click();
+  const row = page.locator('div.flex.items-center.gap-3.p-4', { hasText: idea });
+  await expect(row.getByText(/1 Stimme/)).toBeVisible();
+  await row.getByRole('button', { name: 'Stimme zurücknehmen' }).click();
+  await expect(row.getByText(/0 Stimmen/)).toBeVisible();
+  await page.getByRole('button', { name: 'Zeitraum hinzufügen' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Wann hast du Zeit?' });
+  await sheet.getByRole('button', { name: 'Nächster Monat' }).click();
+  await sheet.getByRole('button', { name: /^3\. / }).first().click();
+  await sheet.getByRole('button', { name: /^12\. / }).first().click();
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('listitem').getByText(/03\.12\.2026 – 12\.12\.2026|03\.01\.2027 – 12\.01\.2027/)).toBeVisible();
+  await expect(page.getByText(/von \d+ haben eingetragen/)).toBeVisible();
+});
+
 test('no current trip: personal home with ideas and archive cards, nav Start · Reisen · + · Kasse · Mehr', async ({ page }) => {
   const h = { 'x-travio-csrf': '1' };
   const trips = (await (await page.request.get('/api/v1/trips')).json()).trips as { id: string; name: string }[];

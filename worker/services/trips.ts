@@ -1,3 +1,4 @@
+import * as extras from './extras';
 import { TRAVELER_COLORS, type Role } from '../../shared/constants';
 import type { CommentDto, MemberDto, TodoDto, TripDto, TripSnapshot, TripSummaryDto } from '../../shared/types';
 import {
@@ -102,6 +103,7 @@ export interface NewTripInput {
   endDate: string;
   coverImageUrl?: string | null;
   baseCurrency: string;
+  dailyBudgetMinor?: number | null;
   localCurrency?: string | null;
   description?: string | null;
   status: string;
@@ -130,8 +132,8 @@ export function createTripStatements(
       .prepare(
         `INSERT INTO trips (id, name, destination_country, start_date, end_date, cover_image_url, base_currency,
            local_currency, description, status, origin_name, origin_lat, origin_lng, home_timezone, import_key,
-           is_demo, created_by, version, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+           is_demo, created_by, daily_budget_minor, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       )
       .bind(
         tripId,
@@ -151,6 +153,7 @@ export function createTripStatements(
         opts.importKey ?? null,
         opts.isDemo ? 1 : 0,
         owner.id,
+        input.dailyBudgetMinor ?? null,
         now,
         now,
       ),
@@ -208,11 +211,15 @@ export async function buildSnapshot(
       listDocuments(db, tripId),
       listVisiblePacking(db, tripId, userId),
     ]);
-  const [todos, comments, feedback, cashEvents] = await Promise.all([
+  const [todos, comments, feedback, cashEvents, planIdeas, availability, photos, diary] = await Promise.all([
     listEntities<TodoDto>(db, todoSpec, tripId),
     listComments(db, tripId),
     listFeedback(db, tripId),
     listCashEvents(db, tripId),
+    extras.listIdeas(db, tripId),
+    extras.listAvailability(db, tripId),
+    extras.listPhotos(db, tripId),
+    extras.listDiary(db, tripId),
   ]);
   return {
     trip,
@@ -233,6 +240,10 @@ export async function buildSnapshot(
     comments,
     feedback,
     cashEvents,
+    planIdeas,
+    availability,
+    photos,
+    diary,
     syncedAt: nowIso(),
   };
 }

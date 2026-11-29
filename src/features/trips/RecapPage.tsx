@@ -12,6 +12,8 @@ import { Button, Card, SectionTitle, Skeleton } from '../../components/ui';
 import { t } from '../../i18n';
 import { formatRange, money } from '../../lib/format';
 import FeedbackResults from '../feedback/FeedbackResults';
+import { DiaryTimeline } from '../photos/Diary';
+import PhotoAlbum, { firstPhotoUrl } from '../photos/PhotoAlbum';
 
 export default function RecapPage() {
   const { snap } = useTrip();
@@ -46,7 +48,7 @@ function Stat({ icon, value, label }: { icon: ReactNode; value: string; label: s
 }
 
 function Recap({ snap }: { snap: TripSnapshot }) {
-  const { user } = useTrip();
+  const { user, canEdit } = useTrip();
   const { trip, destinations, bookings, travelers } = snap;
   const base = trip.baseCurrency;
   const probe = destinationOn(destinations, todayIn(trip.homeTimezone)).current ?? destinations[0];
@@ -93,7 +95,7 @@ function Recap({ snap }: { snap: TripSnapshot }) {
       <PageHeader title={t.recap.title} eyebrow={trip.name} />
       <div className="px-safe pt-4">
         <section className="relative overflow-hidden rounded-[1.75rem]">
-          <CoverArt name={stops[stops.length - 1]?.name ?? trip.name} imageUrl={trip.coverImageUrl} className="h-48 w-full" />
+          <CoverArt name={stops[stops.length - 1]?.name ?? trip.name} imageUrl={trip.coverImageUrl ?? firstPhotoUrl(snap)} className="h-48 w-full" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#101b33] via-[#101b33]/30 to-transparent" aria-hidden />
           <div className="absolute inset-x-0 bottom-0 p-5 text-[#f5f9fc]">
             <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-white/70">{r.finished ? t.recap.done : t.recap.soFar}</p>
@@ -186,6 +188,12 @@ function Recap({ snap }: { snap: TripSnapshot }) {
             </Card>
           </>
         )}
+
+        <SectionTitle>{t.photos.title}</SectionTitle>
+        <PhotoAlbum snap={snap} canEdit={canEdit} today={today} />
+
+        <SectionTitle>{t.diary.title}</SectionTitle>
+        <DiaryTimeline snap={snap} userId={user?.id ?? null} today={today} />
 
         <FeedbackResults snap={snap} userId={user?.id ?? null} />
 

@@ -15,6 +15,8 @@ import type { TripSnapshot, TripSummaryDto } from '../../../shared/types';
 import { CoverArt, Logo } from '../../components/CoverArt';
 import { Card, Skeleton } from '../../components/ui';
 import { t } from '../../i18n';
+import { NextPlanEntry } from '../nextplan/NextPlanEntry';
+import { firstPhotoUrl } from '../photos/PhotoAlbum';
 import { http } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatDate, money } from '../../lib/format';
@@ -127,6 +129,8 @@ export default function NoTripHome({ archived }: { archived: TripSummaryDto[] })
           <ArrowRight size={18} className="shrink-0 text-accent" />
         </button>
 
+        {archived[0] && <NextPlanEntry tripId={archived[0].id} snap={past.find((p) => p.trip.id === archived[0].id)?.snap} />}
+
         {/* ------------------------------------------------------------ ideas */}
         {(ideas.length > 0 || popular.length > 0) && (
           <Card className="p-4">
@@ -172,11 +176,11 @@ export default function NoTripHome({ archived }: { archived: TripSummaryDto[] })
 
         {/* ------------------------------------------------------------ archive */}
         <p className="pt-3 text-[12px] font-semibold uppercase tracking-[0.14em] text-text-3">{t.home.archiveTitle}</p>
-        {data.map(({ trip, recap, fs, report }) => (
+        {data.map(({ trip, snap, recap, fs, report }) => (
           <div key={trip.id} className="overflow-hidden rounded-[1.5rem] border border-line bg-surface shadow-card">
             <button type="button" onClick={() => void openTrip(trip.id, '/rueckblick')} className="block w-full text-left">
               <div className="relative h-28">
-                <CoverArt name={trip.name} imageUrl={trip.coverImageUrl} className="absolute inset-0 h-full w-full" />
+                <CoverArt name={trip.name} imageUrl={trip.coverImageUrl ?? firstPhotoUrl(snap)} className="absolute inset-0 h-full w-full" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#101b33]/85 to-transparent" aria-hidden />
                 <div className="absolute inset-x-4 bottom-3 text-white [text-shadow:0_1px_8px_rgb(16_27_51/0.5)]">
                   <p className="font-display text-[22px] font-semibold leading-none">{trip.name}</p>

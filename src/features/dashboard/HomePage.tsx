@@ -59,6 +59,7 @@ import { bookingsToClarify } from '../../../shared/clarify';
 import HomewardCard from './HomewardCard';
 import { LowCashHint } from '../wallet/Cash';
 import { activityIncludes } from '../../../shared/trip';
+import { DiaryPrompt } from '../photos/Diary';
 import AfterTrip, { AfterTripHeader, AnniversaryBanner, afterEyebrow } from './AfterTrip';
 import NoTripHome from './NoTripHome';
 
@@ -358,7 +359,7 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
         {phase.phase === 'after' && <AfterTrip snap={snap} today={today} viewerTravelerId={viewerTravelerId} />}
         {phase.phase !== 'after' && <CheckinReminders snap={snap} canEdit={canEdit} />}
         {phase.phase !== 'after' && <NewsHint items={news} destinationId={newsStop?.id ?? null} onOpen={() => setNewsOpen(true)} />}
-        {tday && <TravelDayCard day={tday} />}
+        {tday && <TravelDayCard day={tday} tripId={trip.id} />}
         {phase.phase === 'during' && newsStop && <NewsBriefing items={news} destinationId={newsStop.id} stopName={newsStop.name} onOpen={() => setNewsOpen(true)} />}
         <MissingWalletHint snap={snap} />
         {phase.phase === 'during' && <LowCashHint snap={snap} travelerId={viewerTravelerId} />}
@@ -372,6 +373,7 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
               <ArrowRight size={18} className="shrink-0 text-warn" />
             </Link>
           ))}
+        {phase.phase === 'during' && <DiaryPrompt snap={snap} today={today} userId={user?.id ?? null} timeZone={homeDest?.timezone ?? trip.homeTimezone} />}
         {phase.phase === 'during' && phase.daysRemaining <= 2 && <HomewardCard snap={snap} viewerTravelerId={viewerTravelerId} />}
         {phase.phase === 'during' && phase.daysRemaining === 0 && !(snap.feedback ?? []).some((f) => f.userId === user?.id) && (
           <Link to="/abschluss" className="mt-3 flex items-center gap-3 rounded-[1.25rem] border border-accent/30 bg-accent-soft p-4">

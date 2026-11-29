@@ -57,10 +57,22 @@ export function AppShell() {
 
   useEffect(() => {
     void (async () => {
+      // Fast start: open the trip from the cached list right away (its cached
+      // snapshot shows instantly), refresh the list in the background.
+      const cached = await tripsList.cached();
+      if (cached?.length) {
+        const id = bootTrip(cached, getSelectedTripId());
+        const opening = tripStore.select(id);
+        setBooted(true);
+        const list = await tripsList.load();
+        await opening;
+        // Only correct the choice if the user has not switched meanwhile.
+        const fresh = bootTrip(list, id);
+        if (tripStore.get().tripId === id && fresh !== id) await tripStore.select(fresh);
+        return;
+      }
       const list = await tripsList.load();
-      const selected = getSelectedTripId();
-      const id = bootTrip(list, selected);
-      await tripStore.select(id);
+      await tripStore.select(bootTrip(list, getSelectedTripId()));
       setBooted(true);
     })();
   }, []);
@@ -92,7 +104,7 @@ export function AppShell() {
 }
 
 /** Pages that work without an open trip; all others need one. */
-const NO_TRIP_PATHS = ['/', '/reisen', '/kasse', '/mehr', '/einstellungen', '/installieren'];
+const NO_TRIP_PATHS = ['/', '/reisen', '/kasse', '/mehr', '/einstellungen', '/installieren', '/naechste-reise'];
 
 /** Instead of an endless skeleton on trip pages when no trip is open. */
 function TripGuard() {

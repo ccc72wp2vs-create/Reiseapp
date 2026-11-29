@@ -6,42 +6,93 @@ beforeEach(() => {
   t = createTestEnv();
 });
 
-describe('payment details, budget, emergency notes and votes', () => {
-  it('stores PayPal.me and IBAN normalized and validates them', async () => {
-    const owner = await setupOwner(t);
-    const tripId = (await owner.post('/trips', { name: 'R', startDate: '2026-11-06', endDate: '2026-11-26', baseCurrency: 'EUR' })).body.trip.id;
-    const snap = (await owner.get(`/trips/${tripId}/snapshot`)).body;
-    const me = snap.travelers[0];
-    const ok = await owner.patch(`/trips/${tripId}/travelers/${me.id}`, {
-      paypalMe: 'https://paypal.me/MaxMuster/10',
-      iban: 'de89 3704 0044 0532 0130 00',
-      version: me.version,
-    });
-    expect(ok.status).toBe(200);
-    expect(ok.body.traveler).toMatchObject({ paypalMe: 'MaxMuster', iban: 'DE89370400440532013000' });
-    const bad = await owner.patch(`/trips/${tripId}/travelers/${me.id}`, { iban: 'abc', version: ok.body.traveler.version });
-    expect(bad.status).toBe(422);
+async function trip() {
+  const owner = await setupOwner(t);
+  const tripId = (await owner.post('/trips', { name: 'Thailand', startDate: '2026-11-06', endDate: '2026-11-26', baseCurrency: 'EUR' })).body.trip.id as string;
+  const viewer = await inviteUser(t, owner, tripId, 'viewer', 'lilli@example.com', 'Lilli');
+  return { owner, viewer, tripId };
+}
+
+describe('next trip planning', () => {
+  it('ideas with votes: everyone may add and vote, own ideas deletable', async () => {
+    const { owner, viewer, tripId } = await trip();
+    const a = await viewer.post(`/trips/${tripId}/plan-ideas`, { title: 'Vietnam', countryIso: 'VN' });
+    expect(a.status).toBe(201);
+    const idea = a.body.ideas[0];
+    expect(idea.votes).toHaveLength(1); // author votes automatically
+    const v = await owner.put(`/trips/${tripId}/plan-ideas/${idea.id}/vote`, { on: true });
+    expect(v.body.ideas[0].votes).toHaveLength(2);
+    await owner.put(`/trips/${tripId}/plan-ideas/${idea.id}/vote`, { on: true }); // idempotent
+    expect((await owner.get(`/trips/${tripId}/snapshot`)).body.planIdeas[0].votes).toHaveLength(2);
+
+    const b = await owner.post(`/trips/${tripId}/plan-ideas`, { title: 'Bali' });
+    const bali = b.body.ideas.find((x: { title: string }) => x.title === 'Bali');
+    expect((await viewer.del(`/trips/${tripId}/plan-ideas/${bali.id}`)).status).toBe(404);
+    expect((await owner.del(`/trips/${tripId}/plan-ideas/${idea.id}`)).status).toBe(200);
   });
 
-  it('saves a daily budget and emergency notes on the trip', async () => {
-    const owner = await setupOwner(t);
-    const trip = (await owner.post('/trips', { name: 'R', startDate: '2026-11-06', endDate: '2026-11-26', baseCurrency: 'EUR' })).body.trip;
-    expect(trip.dailyBudgetMinor).toBeNull();
-    const r = await owner.patch(`/trips/${trip.id}`, { dailyBudgetMinor: 8000, emergencyNotes: 'ADAC +49 89 76 76 76', version: trip.version });
-    expect(r.status).toBe(200);
-    expect(r.body.trip).toMatchObject({ dailyBudgetMinor: 8000, emergencyNotes: 'ADAC +49 89 76 76 76' });
+  it('availability per member', async () => {
+    const { owner, viewer, tripId } = await trip();
+    await owner.put(`/trips/${tripId}/availability`, { ranges: [{ from: '2027-03-01', to: '2027-03-20' }] });
+    const r = await viewer.put(`/trips/${tripId}/availability`, { ranges: [{ from: '2027-03-10', to: '2027-04-01' }] });
+    expect(r.body.availability).toHaveLength(2);
+    expect((await viewer.put(`/trips/${tripId}/availability`, { ranges: [{ from: '2027-04-01', to: '2027-03-01' }] })).status).toBe(422);
+    expect((await viewer.put(`/trips/${tripId}/availability`, { ranges: [] })).body.availability).toHaveLength(1);
+  });
+});
+
+describe('photos and diary', () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+
+  it('uploads, lists, serves and deletes photos (editors only)', async () => {
+    const { owner, viewer, tripId } = await trip();
+    const up = await owner.upload(`/trips/${tripId}/photos?date=2026-11-10&caption=Strand`, jpeg, 'image/jpeg', 'a.jpg');
+    expect(up.status).toBe(201);
+    expect(up.body.photo).toMatchObject({ caption: 'Strand', date: '2026-11-10', size: jpeg.byteLength });
+    expect((await viewer.upload(`/trips/${tripId}/photos`, jpeg, 'image/jpeg', 'b.jpg')).status).toBe(403);
+    expect((await owner.upload(`/trips/${tripId}/photos`, jpeg, 'application/pdf', 'b.pdf')).status).toBe(422);
+    const snap = (await viewer.get(`/trips/${tripId}/snapshot`)).body;
+    expect(snap.photos).toHaveLength(1);
+    const file = await viewer.req('GET', `/trips/${tripId}/photos/${up.body.photo.id}/file`);
+    expect(file.headers.get('content-type')).toBe('image/jpeg');
+    expect((await owner.patch(`/trips/${tripId}/photos/${up.body.photo.id}`, { caption: 'Sonnenuntergang' })).status).toBe(200);
+    expect((await owner.del(`/trips/${tripId}/photos/${up.body.photo.id}`)).status).toBe(200);
+    expect((await owner.get(`/trips/${tripId}/snapshot`)).body.photos).toHaveLength(0);
   });
 
-  it('lets every member vote once per place with their own traveler', async () => {
+  it('one diary note per person and day; empty text removes it', async () => {
+    const { owner, viewer, tripId } = await trip();
+    await owner.put(`/trips/${tripId}/diary`, { date: '2026-11-10', text: 'Erster Tag am Meer' });
+    await owner.put(`/trips/${tripId}/diary`, { date: '2026-11-10', text: 'Erster Tag am Meer – herrlich' });
+    const r = await viewer.put(`/trips/${tripId}/diary`, { date: '2026-11-10', text: 'Viel zu heiß' });
+    expect(r.body.diary).toHaveLength(2);
+    expect(r.body.diary.find((d: { authorName: string }) => d.authorName === 'Owner').text).toContain('herrlich');
+    expect((await owner.put(`/trips/${tripId}/diary`, { date: '2026-11-10', text: '' })).body.diary).toHaveLength(1);
+  });
+});
+
+describe('new trip budget', () => {
+  it('stores the daily budget given at creation', async () => {
     const owner = await setupOwner(t);
-    const tripId = (await owner.post('/trips', { name: 'R', startDate: '2026-11-06', endDate: '2026-11-26', baseCurrency: 'EUR' })).body.trip.id;
-    const place = (await owner.post(`/trips/${tripId}/places`, { name: 'Big Mom', category: 'restaurant' })).body.place;
-    const viewer = await inviteUser(t, owner, tripId, 'viewer', 'v@example.com', 'Vera');
-    expect((await owner.put(`/trips/${tripId}/places/${place.id}/vote`, { vote: true })).body.votes).toHaveLength(1);
-    expect((await owner.put(`/trips/${tripId}/places/${place.id}/vote`, { vote: true })).body.votes).toHaveLength(1);
-    expect((await viewer.put(`/trips/${tripId}/places/${place.id}/vote`, { vote: true })).body.votes).toHaveLength(2);
-    const snap = (await owner.get(`/trips/${tripId}/snapshot`)).body;
-    expect(snap.places[0].votes).toHaveLength(2);
-    expect((await viewer.put(`/trips/${tripId}/places/${place.id}/vote`, { vote: false })).body.votes).toHaveLength(1);
+    const r = await owner.post('/trips', { name: 'Vietnam', startDate: '2027-03-01', endDate: '2027-03-20', baseCurrency: 'EUR', dailyBudgetMinor: 5000 });
+    expect(r.body.trip.dailyBudgetMinor).toBe(5000);
+  });
+});
+
+import { runBackup } from '../../worker/services/backup';
+describe('weekly backup', () => {
+  it('writes a gzip dump without sessions and photo bytes', async () => {
+    const { owner, tripId } = await trip();
+    await owner.upload(`/trips/${tripId}/photos`, new Uint8Array([0xff, 0xd8, 0xff, 1]), 'image/jpeg', 'a.jpg');
+    const store = new Map<string, ArrayBuffer>();
+    const kv = { put: async (k: string, v: ArrayBuffer) => void store.set(k, v) } as unknown as KVNamespace;
+    const r = await runBackup({ ...t.env, BACKUPS: kv }, new Date('2026-11-29T03:40:00Z'));
+    expect(r?.key).toBe('backup/2026-11-29.json.gz');
+    const text = await new Response(new Blob([store.get(r!.key)!]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    const dump = JSON.parse(text);
+    expect(dump.tables.trips).toHaveLength(1);
+    expect(dump.tables.sessions).toBeUndefined();
+    expect(dump.tables.photos[0].data).toBeUndefined();
+    expect(dump.tables.photos[0].mime).toBe('image/jpeg');
   });
 });

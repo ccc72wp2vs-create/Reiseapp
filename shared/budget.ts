@@ -58,3 +58,15 @@ export function spendByDestination(
   }
   return out;
 }
+
+/**
+ * What a past trip cost per person and day on the ground (bookings excluded),
+ * as a budget suggestion for the next one. Null without data.
+ */
+export function avgPerPersonDay(snap: { trip: { startDate: string; endDate: string }; travelers: readonly { id: string }[]; expenses: readonly Exp[] }): number | null {
+  const ids = snap.travelers.map((x) => x.id);
+  const days = diffDays(snap.trip.startDate, snap.trip.endDate) + 1;
+  if (!ids.length || days <= 0) return null;
+  const total = snap.expenses.filter(onTheGround).reduce((a, e) => a + shareOf(e, ids), 0);
+  return total > 0 ? Math.round(total / ids.length / days) : null;
+}

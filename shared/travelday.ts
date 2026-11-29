@@ -67,3 +67,34 @@ export function travelDay(
   }
   return null;
 }
+
+/** Minutes to be at the departure point before the transport leaves. */
+export function bufferMinutes(b: Pick<BookingDto, 'type'>, international: boolean): number {
+  if (b.type === 'flight') return international ? 180 : 120;
+  if (b.type === 'car') return 0;
+  return 30;
+}
+
+const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+const toHhmm = (m: number) => {
+  const v = ((Math.round(m) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`;
+};
+
+/**
+ * "Spätestens losfahren": be there by (departure − buffer), leave by (be
+ * there − travel time − 15 min reserve, rounded down to 5 min). Null without
+ * a departure time.
+ */
+export function departurePlan(
+  b: Pick<BookingDto, 'type' | 'startTime'>,
+  international: boolean,
+  travelSec: number | null,
+): { bufferMin: number; beThereBy: string; leaveBy: string | null; travelMin: number | null } | null {
+  if (!b.startTime || b.type === 'car') return null;
+  const bufferMin = bufferMinutes(b, international);
+  const there = toMin(b.startTime) - bufferMin;
+  const travelMin = travelSec != null ? Math.ceil(travelSec / 60) : null;
+  const leave = travelMin != null ? Math.floor((there - travelMin - 15) / 5) * 5 : null;
+  return { bufferMin, beThereBy: toHhmm(there), leaveBy: leave != null ? toHhmm(leave) : null, travelMin };
+}

@@ -20,6 +20,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.27.0',
+    date: '2026-11-29',
+    items: [
+      { icon: 'lightbulb', title: 'Wohin & wann als Nächstes?', text: 'Ziele sammeln und mit dem Daumen abstimmen, freie Zeiträume eintragen – die App zeigt, wann alle können, und legt daraus die Reise an.' },
+      { icon: 'sparkles', title: 'Fotos & Tagebuch', text: 'Fotos pro Station im Rückblick, dazu abends „Wie war dein Tag?“ – ein, zwei Sätze für eure Erinnerungen.', to: '/rueckblick' },
+      { icon: 'route', title: 'Spätestens losfahren', text: 'Am Reisetag zeigt der Check, wann ihr am Flughafen sein und spätestens losfahren solltet – mit Fahrzeit von der Unterkunft.' },
+      { icon: 'plus', title: 'Neue Reise mit Budget & Checkliste', text: 'Tagesbudget mit Vorschlag aus der letzten Reise und To-dos vor Abflug: Pass, Versicherung, Einreise, Impfungen.' },
+    ],
+  },
+  {
     version: '2.26.0',
     date: '2026-11-28',
     items: [

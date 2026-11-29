@@ -456,6 +456,10 @@ export interface TripSnapshot {
   comments?: CommentDto[];
   feedback?: TripFeedbackDto[];
   cashEvents?: CashEventDto[];
+  planIdeas?: PlanIdeaDto[];
+  availability?: AvailabilityDto[];
+  photos?: PhotoDto[];
+  diary?: DiaryDto[];
   /** Server time of the snapshot (ISO). */
   syncedAt: string;
 }
@@ -498,4 +502,47 @@ export interface ApiErrorBody {
     message: string;
     details?: unknown;
   };
+}
+
+/** "Wohin als Nächstes?" – destination ideas with votes (attached to a trip). */
+export interface PlanIdeaDto {
+  id: string;
+  title: string;
+  countryIso: string | null;
+  note: string | null;
+  createdBy: string | null;
+  authorName: string | null;
+  createdAt: string;
+  /** user ids that voted for it */
+  votes: string[];
+}
+
+/** When a member has time: inclusive ISO date ranges. */
+export interface AvailabilityDto {
+  userId: string;
+  name: string | null;
+  ranges: { from: string; to: string }[];
+  updatedAt: string;
+}
+
+/** Photo metadata – the image itself is loaded on demand. */
+export interface PhotoDto {
+  id: string;
+  destinationId: string | null;
+  userId: string | null;
+  authorName: string | null;
+  mime: string;
+  size: number;
+  caption: string | null;
+  date: string | null;
+  createdAt: string;
+}
+
+/** One short diary note per person and day (visible to the group). */
+export interface DiaryDto {
+  userId: string;
+  authorName: string | null;
+  date: string;
+  text: string;
+  updatedAt: string;
 }

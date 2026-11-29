@@ -105,6 +105,13 @@ const tripsStore = createStore<{ trips: TripSummaryDto[] | null; loading: boolea
 });
 
 export const tripsList = {
+  /** The list from the last visit (IndexedDB) – for an instant start. */
+  async cached(): Promise<TripSummaryDto[] | null> {
+    if (tripsStore.get().trips) return tripsStore.get().trips;
+    const cached = await idb.get<TripSummaryDto[]>('meta', 'trips').catch(() => null);
+    if (cached && !tripsStore.get().trips) tripsStore.set({ trips: cached });
+    return cached ?? null;
+  },
   async load() {
     if (!tripsStore.get().trips) {
       const cached = await idb.get<TripSummaryDto[]>('meta', 'trips');

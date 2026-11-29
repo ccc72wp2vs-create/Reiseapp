@@ -613,3 +613,17 @@ export const cashEventSchema = z
   })
   .refine((v) => v.kind === 'count' || v.amountMinor > 0, { message: 'Betrag fehlt', path: ['amountMinor'] })
   .refine((v) => v.kind !== 'exchange' || (v.fromCurrency && v.fromAmountMinor && v.fromCurrency !== v.currency), { message: 'Getauschte Währung und Betrag angeben', path: ['fromAmountMinor'] });
+
+export const planIdeaSchema = z.object({
+  title: reqText(120),
+  countryIso: z.string().regex(/^[A-Z]{2}$/).nullable().optional(),
+  note: optText(500),
+});
+export const planVoteSchema = z.object({ on: z.boolean() });
+export const availabilitySchema = z.object({
+  ranges: z
+    .array(z.object({ from: dateStr, to: dateStr }).refine((r) => r.from <= r.to, 'Ende vor Beginn'))
+    .max(20),
+});
+export const photoUpdateSchema = z.object({ caption: optText(200), destinationId: id.nullable().optional() });
+export const diarySchema = z.object({ date: dateStr, text: z.string().max(2000) });

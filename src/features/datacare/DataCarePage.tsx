@@ -2,14 +2,15 @@
  * "Datenpflege": a short list of gaps in the trip data with jump-to and,
  * where unambiguous, a one-tap fix. Nothing is changed without a tap.
  */
-import { CheckCircle2, ChevronRight, Wand2 } from 'lucide-react';
+import { CheckCircle2, ChevronRight, FileX2, Wand2 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { hygieneIssues, type HygieneIssue, type HygieneKind } from '../../../shared/hygiene';
 import type { TripSnapshot } from '../../../shared/types';
 import { PageHeader, useTrip } from '../../components/AppShell';
 import { toast } from '../../components/toast';
-import { Button, Card, EmptyState, Skeleton } from '../../components/ui';
+import { Button, Card, ConfirmDialog, EmptyState, Skeleton } from '../../components/ui';
+import { todayIn } from '../../../shared/trip';
 import { t } from '../../i18n';
 import { http } from '../../lib/api';
 import { tripStore, useOnline } from '../../lib/store';
@@ -28,8 +29,12 @@ export default function DataCarePage() {
 }
 
 function DataCare({ snap }: { snap: TripSnapshot }) {
-  const { canEdit } = useTrip();
+  const { canEdit, isOwner } = useTrip();
   const online = useOnline();
+  const [confirmDocs, setConfirmDocs] = useState(false);
+  const docs = snap.documents ?? [];
+  const showDocs = isOwner && docs.length > 0 && snap.trip.endDate < todayIn(snap.trip.homeTimezone);
+  const docsMb = (docs.reduce((a, d) => a + d.size, 0) / 1_000_000).toLocaleString('de-DE', { maximumFractionDigits: 1 });
   const navigate = useNavigate();
   const issues = useMemo(() => hygieneIssues(snap), [snap]);
   const [open, setOpen] = useState<HygieneIssue | null>(null);
@@ -58,9 +63,35 @@ function DataCare({ snap }: { snap: TripSnapshot }) {
     <div>
       <PageHeader title={t.dataCare.title} eyebrow={snap.trip.name} />
       <div className="space-y-5 px-safe pb-nav pt-4">
-        {issues.length === 0 ? (
+        {showDocs && (
+          <Card className="p-4">
+            <p className="flex items-center gap-2 font-semibold">
+              <FileX2 size={18} className="text-accent" /> {t.dataCare.docsTitle}
+            </p>
+            <p className="mt-1 text-[13px] leading-snug text-text-2">{t.dataCare.docsText(docs.length, `${docsMb} MB`)}</p>
+            <Button size="sm" variant="secondary" className="mt-3" disabled={!online} onClick={() => setConfirmDocs(true)}>
+              {t.dataCare.docsDelete}
+            </Button>
+          </Card>
+        )}
+        <ConfirmDialog
+          open={confirmDocs}
+          title={t.dataCare.docsConfirm}
+          message={t.dataCare.docsConfirmText}
+          onClose={() => setConfirmDocs(false)}
+          onConfirm={async () => {
+            try {
+              const r = await tripStore.mutate(() => http.del<{ deleted: number }>(`/trips/${snap.trip.id}/documents`));
+              toast(t.dataCare.docsDeleted(r.deleted));
+              setConfirmDocs(false);
+            } catch (e) {
+              toast.error(e);
+            }
+          }}
+        />
+        {issues.length === 0 && !showDocs ? (
           <EmptyState icon={<CheckCircle2 size={26} />} title={t.dataCare.allGood} text={t.dataCare.allGoodText} />
-        ) : (
+        ) : issues.length === 0 ? null : (
           <>
             <p className="text-[14px] leading-relaxed text-text-2">{t.dataCare.intro}</p>
             {canEdit && fixable.length > 1 && (

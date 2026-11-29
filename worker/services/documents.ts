@@ -105,6 +105,12 @@ export async function deleteDocument(db: D1Database, tripId: string, id: string)
   if (res.meta.changes === 0) throw new ApiError('not_found', 'Beleg nicht gefunden');
 }
 
+/** After the trip: remove all stored files (expenses, bookings and report stay). */
+export async function deleteAllDocuments(db: D1Database, tripId: string): Promise<number> {
+  const res = await db.prepare('DELETE FROM documents WHERE trip_id = ?').bind(tripId).run();
+  return res.meta.changes ?? 0;
+}
+
 export async function analyzeReceiptOnly(ai: Ai | undefined, file: { mime: string; bytes: Uint8Array }): Promise<ReceiptScan | null> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mime)) throw new ApiError('validation_failed', 'Bitte ein Foto der Quittung (JPG, PNG, WebP).');
   if (!file.bytes.byteLength) throw new ApiError('validation_failed', 'Leere Datei');

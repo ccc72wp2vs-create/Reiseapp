@@ -11,6 +11,8 @@ export interface Env {
    * Configure via `wrangler secret put SETUP_TOKEN` (production) or .dev.vars.
    */
   SETUP_TOKEN?: string;
+  /** KV namespace for the weekly database backup (optional). */
+  BACKUPS?: KVNamespace;
   /** Workers AI – reads uploaded receipts / confirmations. */
   AI?: Ai;
   /** "Frag TRAVIO": Workers AI model id (default: Llama 3.3 70B fp8-fast). */

@@ -31,6 +31,7 @@ const SearchPage = lazy(() => import('./features/search/SearchPage'));
 const DataCarePage = lazy(() => import('./features/datacare/DataCarePage'));
 const FeedbackPage = lazy(() => import('./features/feedback/FeedbackPage'));
 const AppFeedbackPage = lazy(() => import('./features/feedback/AppFeedbackPage'));
+const NextPlanPage = lazy(() => import('./features/nextplan/NextPlanPage'));
 const PhrasebookPage = lazy(() => import('./features/phrasebook/PhrasebookPage'));
 
 function PageFallback() {
@@ -134,6 +135,7 @@ const router = createBrowserRouter([
           { path: 'abschluss', element: <FeedbackPage /> },
           { path: 'app-feedback', element: <AppFeedbackPage /> },
           { path: 'sprache', element: <PhrasebookPage /> },
+          { path: 'naechste-reise', element: <NextPlanPage /> },
           { path: 'thai', element: <Navigate to="/sprache" replace /> },
           { path: '*', element: <NotFoundPage /> },
         ],

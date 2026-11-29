@@ -9,7 +9,10 @@ import { ArrowLeft, ArrowRight, Check, MapPin, Plus, Search, X } from 'lucide-re
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { COUNTRY_LIST, POPULAR_ISO, countryByIso, flag, searchCountries, type CountryEntry } from '../../../shared/countryList';
-import { diffDays } from '../../../shared/trip';
+import { avgPerPersonDay } from '../../../shared/budget';
+import { departureChecklist } from '../../../shared/checklist';
+import { minorToInput, parseAmount } from '../../../shared/money';
+import { diffDays, todayIn } from '../../../shared/trip';
 import type { TripDto, TripSnapshot } from '../../../shared/types';
 import { useTrip } from '../../components/AppShell';
 import { CoverArt } from '../../components/CoverArt';
@@ -19,7 +22,7 @@ import { toast } from '../../components/toast';
 import { Button, Input, Sheet, TextField, Toggle, cx } from '../../components/ui';
 import { t } from '../../i18n';
 import { errorMessage, http } from '../../lib/api';
-import { formatDate } from '../../lib/format';
+import { formatDate, money } from '../../lib/format';
 import { tripsList, tripStore, useOnline, useTrips } from '../../lib/store';
 
 const currencyName = (code: string) => {
@@ -30,7 +33,24 @@ const currencyName = (code: string) => {
   }
 };
 
-export default function NewTripWizard({ onClose, source, initialIso }: { onClose: () => void; source?: TripSnapshot; /** Preselected country (from an idea on the home screen). */ initialIso?: string }) {
+export default function NewTripWizard({
+  onClose,
+  source,
+  initialIso,
+  initialName,
+  initialStart,
+  initialEnd,
+}: {
+  onClose: () => void;
+  source?: TripSnapshot;
+  /** Preselected country (from an idea on the home screen). */
+  initialIso?: string;
+  /** Free-text destination (idea without a country match). */
+  initialName?: string;
+  /** Dates from the date poll. */
+  initialStart?: string;
+  initialEnd?: string;
+}) {
   const navigate = useNavigate();
   const online = useOnline();
   const { trips } = useTrips();
@@ -39,16 +59,16 @@ export default function NewTripWizard({ onClose, source, initialIso }: { onClose
   const lastWithOrigin = past.find((x) => x.originName);
   const baseDefault = source?.trip.baseCurrency ?? past[0]?.baseCurrency ?? 'EUR';
 
-  const preset = initialIso ? countryByIso(initialIso) : null;
-  const [step, setStep] = useState(preset ? 1 : 0);
+  const preset = initialIso ? countryByIso(initialIso) : initialName ? { iso: null, name: initialName, currency: null } : null;
+  const [step, setStep] = useState(preset ? (initialStart && initialEnd ? 2 : 1) : 0);
   const [query, setQuery] = useState('');
-  const [country, setCountry] = useState<CountryEntry | { iso: null; name: string; currency: null } | null>(preset);
+  const [country, setCountry] = useState<CountryEntry | { iso: null; name: string; currency: null } | null>(preset as CountryEntry | { iso: null; name: string; currency: null } | null);
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
-  const [start, setStart] = useState<string | null>(null);
-  const [end, setEnd] = useState<string | null>(null);
+  const [start, setStart] = useState<string | null>(initialStart ?? null);
+  const [end, setEnd] = useState<string | null>(initialEnd ?? null);
   const [base, setBase] = useState(baseDefault);
-  const [local, setLocal] = useState(preset && preset.currency !== baseDefault ? preset.currency : '');
+  const [local, setLocal] = useState(preset?.currency && preset.currency !== baseDefault ? preset.currency : '');
   const [editMoney, setEditMoney] = useState(false);
   const [origin, setOrigin] = useState(lastWithOrigin ? { name: lastWithOrigin.originName!, lat: lastWithOrigin.originLat, lng: lastWithOrigin.originLng } : { name: '', lat: null as number | null, lng: null as number | null });
   const [editOrigin, setEditOrigin] = useState(!lastWithOrigin);
@@ -57,6 +77,10 @@ export default function NewTripWizard({ onClose, source, initialIso }: { onClose
   const [newNames, setNewNames] = useState<string[]>([]);
   const [nameInput, setNameInput] = useState('');
   const [packing, setPacking] = useState(true);
+  const suggestion = source && source.trip.baseCurrency === baseDefault ? avgPerPersonDay(source) : null;
+  const [budget, setBudget] = useState(suggestion ? minorToInput(Math.round(suggestion / 100) * 100, baseDefault).replace(/,00$/, '') : '');
+  const [checklist, setChecklist] = useState(true);
+  const today = todayIn('Europe/Berlin');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,11 +120,13 @@ export default function NewTripWizard({ onClose, source, initialIso }: { onClose
         originName: origin.name.trim() || null,
         originLat: origin.name.trim() ? origin.lat : null,
         originLng: origin.name.trim() ? origin.lng : null,
+        dailyBudgetMinor: budget.trim() ? parseAmount(budget, base) : null,
       };
       const { trip } = source
         ? await http.post<{ trip: TripDto }>(`/trips/${source.trip.id}/copy`, { ...body, packing, travelerIds: coming })
         : await http.post<{ trip: TripDto }>('/trips', body);
       for (const n of newNames) await http.post(`/trips/${trip.id}/travelers`, { name: n });
+      if (checklist) for (const item of departureChecklist(country.iso, start, today)) await http.post(`/trips/${trip.id}/todos`, item);
       await tripsList.load();
       await tripStore.select(trip.id);
       toast(t.newTrip.created(trip.name));
@@ -275,6 +301,11 @@ export default function NewTripWizard({ onClose, source, initialIso }: { onClose
             <p className="mt-1.5 text-[12px] text-text-3">{t.newTrip.peopleHint}</p>
           </div>
           {source && <Toggle label={t.after.packing} checked={packing} onChange={setPacking} />}
+          {start && <Toggle label={t.newTrip.checklist} description={t.newTrip.checklistHint(departureChecklist(country?.iso ?? null, start, today).length)} checked={checklist} onChange={setChecklist} />}
+          <div>
+            <TextField label={t.newTrip.budgetLabel} optional inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
+            <p className="mt-1.5 text-[12px] text-text-3">{suggestion ? t.newTrip.budgetHint(money(suggestion, baseDefault)) : t.newTrip.budgetHintNone}</p>
+          </div>
 
           {/* everything technical in plain words, changeable */}
           <div className="space-y-2 rounded-[1.25rem] bg-surface-2 p-4 text-[14px]">

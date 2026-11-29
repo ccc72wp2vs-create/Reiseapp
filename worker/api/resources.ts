@@ -37,6 +37,11 @@ import {
   googleDistanceSchema,
   googleNearbySchema,
   googleUiLoadsSchema,
+  planIdeaSchema,
+  planVoteSchema,
+  availabilitySchema,
+  photoUpdateSchema,
+  diarySchema,
 } from '../../shared/schemas';
 import { computeBalances, suggestSettlements } from '../../shared/finance';
 import { allocate } from '../../shared/money';
@@ -80,6 +85,7 @@ import type { AppContext, AppEnv } from '../types';
 import { versionQuery } from './trips';
 import * as feedback from '../services/feedback';
 import * as cash from '../services/cash';
+import * as extras from '../services/extras';
 
 const r = new Hono<AppEnv>();
 r.use('/:tripId/*', loadTripAccess);
@@ -225,6 +231,83 @@ r.put('/:tripId/feedback', async (c) => {
 r.get('/:tripId/feedback/app', async (c) => {
   requireRole(c, 'owner');
   return c.json({ items: await feedback.listAppFeedback(c.env.DB, c.get('trip').tripId) });
+});
+
+// ---------------------------------------------------------------------------
+// "Wohin als Nächstes?" + date poll (all members, also viewers)
+// ---------------------------------------------------------------------------
+
+r.post('/:tripId/plan-ideas', async (c) => {
+  const t = c.get('trip');
+  await extras.addIdea(c.env.DB, t.tripId, currentUser(c).id, await parseJson(c, planIdeaSchema));
+  return c.json({ ideas: await extras.listIdeas(c.env.DB, t.tripId) }, 201);
+});
+
+r.put('/:tripId/plan-ideas/:id/vote', async (c) => {
+  const t = c.get('trip');
+  const { on } = await parseJson(c, planVoteSchema);
+  await extras.voteIdea(c.env.DB, t.tripId, c.req.param('id'), currentUser(c).id, on);
+  return c.json({ ideas: await extras.listIdeas(c.env.DB, t.tripId) });
+});
+
+r.delete('/:tripId/plan-ideas/:id', async (c) => {
+  const t = c.get('trip');
+  if (!(await extras.deleteIdea(c.env.DB, t.tripId, c.req.param('id'), currentUser(c).id, t.role === 'owner'))) throw new ApiError('not_found', 'Idee nicht gefunden');
+  return c.json({ ideas: await extras.listIdeas(c.env.DB, t.tripId) });
+});
+
+r.put('/:tripId/availability', async (c) => {
+  const t = c.get('trip');
+  const { ranges } = await parseJson(c, availabilitySchema);
+  await extras.saveAvailability(c.env.DB, t.tripId, currentUser(c).id, ranges);
+  return c.json({ availability: await extras.listAvailability(c.env.DB, t.tripId) });
+});
+
+// ---------------------------------------------------------------------------
+// Photos (resized on the device) and diary
+// ---------------------------------------------------------------------------
+
+r.post('/:tripId/photos', async (c) => {
+  requireRole(c, 'editor');
+  const t = c.get('trip');
+  const mime = (c.req.header('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  const q = (k: string) => c.req.query(k)?.trim() || null;
+  const date = q('date');
+  const photo = await extras.addPhoto(c.env.DB, t.tripId, currentUser(c).id, {
+    mime,
+    bytes: new Uint8Array(await c.req.arrayBuffer()),
+    destinationId: q('destinationId'),
+    caption: q('caption')?.slice(0, 200) ?? null,
+    date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
+  });
+  return c.json({ photo }, 201);
+});
+
+r.get('/:tripId/photos/:id/file', async (c) => {
+  const f = await extras.getPhotoFile(c.env.DB, c.get('trip').tripId, c.req.param('id'));
+  return new Response(f.bytes, {
+    headers: { 'Content-Type': f.mime, 'Cache-Control': 'private, max-age=604800, immutable', 'X-Content-Type-Options': 'nosniff' },
+  });
+});
+
+r.patch('/:tripId/photos/:id', async (c) => {
+  requireRole(c, 'editor');
+  await extras.updatePhoto(c.env.DB, c.get('trip').tripId, c.req.param('id'), await parseJson(c, photoUpdateSchema));
+  return c.json({ ok: true });
+});
+
+r.delete('/:tripId/photos/:id', async (c) => {
+  requireRole(c, 'editor');
+  const t = c.get('trip');
+  if (!(await extras.deletePhoto(c.env.DB, t.tripId, c.req.param('id'), currentUser(c).id, t.role === 'owner'))) throw new ApiError('not_found', 'Foto nicht gefunden');
+  return c.json({ ok: true });
+});
+
+r.put('/:tripId/diary', async (c) => {
+  const t = c.get('trip');
+  const { date, text } = await parseJson(c, diarySchema);
+  await extras.saveDiary(c.env.DB, t.tripId, currentUser(c).id, date, text);
+  return c.json({ diary: await extras.listDiary(c.env.DB, t.tripId) });
 });
 
 /** Own comments only (owners may remove any). */
@@ -614,6 +697,39 @@ r.post('/:tripId/maps/distance', async (c) => {
   return c.json({ origin, mode: input.mode, provider: maps.provider(c.env), ...(res === 'no_route' ? { noRoute: true } : { noRoute: false, ...res }) });
 });
 
+/**
+ * "Spätestens losfahren": travel time from the stay at the departure stop to
+ * the booking's departure point (geocoded, 2 map credits). OSM/Geoapify only.
+ */
+r.post('/:tripId/maps/departure', async (c) => {
+  const t = c.get('trip');
+  const { bookingId } = await parseJson(c, z.object({ bookingId: z.string().uuid() }));
+  c.header('Cache-Control', 'no-store');
+  const b = await getEntity<BookingDto>(c.env.DB, bookingSpec, t.tripId, bookingId);
+  if (!b) throw new ApiError('not_found', 'Buchung nicht gefunden');
+  const text = (b.fromLocation ?? '').trim();
+  if (!text || maps.provider(c.env) !== 'geoapify') return c.json({ available: false });
+  const snap = await buildSnapshot(c.env.DB, t.tripId, t.role, currentUser(c).id);
+  if (!snap) throw new ApiError('not_found', 'Reise nicht gefunden');
+  const dest = snap.destinations.find((d) => d.id === b.fromDestinationId);
+  const stay = dest && snap.places.find((p) => p.destinationId === dest.id && p.category === 'accommodation' && p.lat != null && p.lng != null);
+  let origin: { lat: number; lng: number; label: string };
+  if (stay) origin = { lat: stay.lat!, lng: stay.lng!, label: stay.name };
+  else if (dest?.lat != null && dest.lng != null) origin = { lat: dest.lat, lng: dest.lng, label: dest.name };
+  else {
+    try {
+      origin = maps.travelOrigin(snap, null);
+    } catch {
+      return c.json({ available: false });
+    }
+  }
+  const [target] = await geoapify.geocode(c.env, text.replace(/\(.*?\)/g, ' ').trim() || text, origin);
+  if (!target) return c.json({ available: false });
+  const res = await maps.distance(c.env, origin, target, 'DRIVE');
+  if (res === 'no_route') return c.json({ available: false });
+  return c.json({ available: true, from: origin.label, to: target.name, ...res, attribution: '© OpenStreetMap contributors · Powered by Geoapify' });
+});
+
 /** The browser asks before rendering Places UI Kit elements (internal monthly limit). */
 r.post('/:tripId/google/ui-loads', async (c) => {
   const { count } = await parseJson(c, googleUiLoadsSchema);
@@ -675,6 +791,17 @@ r.patch('/:tripId/documents/:id', async (c) => {
   requireRole(c, 'editor');
   const links = await parseJson(c, z.object({ bookingId: z.string().uuid().nullable().optional(), expenseId: z.string().uuid().nullable().optional() }));
   return c.json({ document: await docs.linkDocument(c.env.DB, c.get('trip').tripId, c.req.param('id'), links) });
+});
+
+/** Owner, after the trip: delete all stored receipts/confirmations at once. */
+r.delete('/:tripId/documents', async (c) => {
+  requireRole(c, 'owner');
+  const t = c.get('trip');
+  const trip = await c.env.DB.prepare('SELECT end_date FROM trips WHERE id = ?').bind(t.tripId).first<{ end_date: string }>();
+  if (!trip || trip.end_date >= new Date().toISOString().slice(0, 10)) throw new ApiError('validation_failed', 'Belege können erst nach dem Reiseende gesammelt gelöscht werden.');
+  const n = await docs.deleteAllDocuments(c.env.DB, t.tripId);
+  await audit(c.env.DB, { tripId: t.tripId, userId: currentUser(c).id, entity: 'document', entityId: t.tripId, action: 'delete', summary: `${n} Belege nach Reiseende gelöscht` });
+  return c.json({ deleted: n });
 });
 
 r.delete('/:tripId/documents/:id', async (c) => {

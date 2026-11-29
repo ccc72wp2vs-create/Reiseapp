@@ -17,6 +17,7 @@ import { pickDefaultTrip, useTrip } from '../../components/AppShell';
 import { toast } from '../../components/toast';
 import { Button, Card, cx } from '../../components/ui';
 import { t } from '../../i18n';
+import { NextPlanEntry } from '../nextplan/NextPlanEntry';
 import { http } from '../../lib/api';
 import { money } from '../../lib/format';
 import { tripsList, tripStore, useOnline, useTrips } from '../../lib/store';
@@ -213,6 +214,7 @@ export default function AfterTrip({ snap, today, viewerTravelerId }: { snap: Tri
           <ArrowRight size={18} className="shrink-0 text-accent" />
         </button>
       )}
+      <NextPlanEntry tripId={snap.trip.id} snap={snap} />
       {askArchive && (
         <div className="flex items-center gap-2 rounded-[1.25rem] border border-line bg-surface p-4">
           <Archive size={20} className="shrink-0 text-text-3" />
