@@ -1,6 +1,6 @@
-import { Briefcase, CalendarDays, Home, LayoutGrid, Plus, Wallet } from 'lucide-react';
+import { Archive, Briefcase, CalendarDays, Home, LayoutGrid, Plus, Wallet, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { AssistantButton } from '../features/assistant/AssistantButton';
 import { ROLE_RANK } from '../../shared/constants';
 import type { TripSnapshot } from '../../shared/types';
@@ -97,6 +97,7 @@ export function AppShell() {
         <TripGuard />
       </main>
       <AssistantButton />
+      <ArchivedTripBar />
       <BottomNav />
       <WhatsNewOnUpdate />
     </div>
@@ -132,6 +133,37 @@ function TripGuard() {
           </NavLink>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Looking into an archived trip (e.g. its recap): a small bar above the tab
+ * bar leads back out to the home screen without a trip.
+ */
+function ArchivedTripBar() {
+  const { tripId, view } = useTripState();
+  const navigate = useNavigate();
+  const trip = (view as TripSnapshot | null)?.trip;
+  if (!tripId || !trip?.archivedAt) return null;
+  return (
+    <div
+      data-print="hide"
+      className="glass fixed z-30 flex h-11 items-center gap-2 rounded-full border border-line pl-4 pr-1 shadow-card animate-fade"
+      style={{ left: 'max(1rem, env(safe-area-inset-left))', bottom: 'calc(5.5rem + env(safe-area-inset-bottom))', maxWidth: 'calc(100% - 6rem)' }}
+    >
+      <Archive size={16} className="shrink-0 text-text-3" />
+      <span className="min-w-0 truncate text-[13px] text-text-2">{t.archivedBar.text}</span>
+      <button
+        type="button"
+        onClick={async () => {
+          await tripStore.select(null);
+          navigate('/');
+        }}
+        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent"
+      >
+        <X size={14} /> {t.archivedBar.close}
+      </button>
     </div>
   );
 }

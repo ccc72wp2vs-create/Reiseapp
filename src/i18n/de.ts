@@ -973,7 +973,7 @@ export const de = {
     helloAnon: 'Hallo',
     title: 'Zeit fürs nächste Abenteuer?',
     stats: (trips: number, days: number, stops: number) => `${trips} ${trips === 1 ? 'Reise' : 'Reisen'} · ${days} Reisetage · ${stops} Stationen`,
-    nextHint: 'Land wählen, Daten antippen, Mitreisende hinzufügen',
+    nextHint: 'Direkt anlegen oder erst gemeinsam Ziele und Termine abstimmen',
     ideas: 'Ideen für die nächste Reise',
     ideaLonger: (stop: string) => `Ihr wolltet länger in ${stop} bleiben`,
     ideaAgain: (country: string) => `Nochmal nach ${country}?`,
@@ -1310,6 +1310,10 @@ export const de = {
     edit: 'Eintrag bearbeiten',
     write: 'Für diesen Tag schreiben',
     empty: 'Noch keine Einträge. Während der Reise erinnert dich die Startseite abends daran.',
+  },
+  archivedBar: {
+    text: 'Archivierte Reise',
+    close: 'Schließen',
   },
   plans: {
     chooseTitle: 'Neue Reise',

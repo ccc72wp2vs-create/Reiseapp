@@ -756,6 +756,24 @@ test('Mehr without an open trip: no trip rows, no duplicates; trip pages show a 
   }
 });
 
+test('archived trip opened from the archive: a bar leads back out', async ({ page }) => {
+  const h = { 'x-travio-csrf': '1' };
+  const trips = (await (await page.request.get('/api/v1/trips')).json()).trips as { id: string }[];
+  for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: true }, headers: h });
+  try {
+    await page.reload();
+    await page.getByText('Zeit fürs nächste Abenteuer?').waitFor();
+    await page.getByRole('button', { name: /Rückblick ansehen/ }).first().click();
+    const bar = page.getByText('Archivierte Reise', { exact: true });
+    await expect(bar).toBeVisible();
+    await page.getByRole('button', { name: 'Schließen' }).click();
+    await expect(page.getByText('Zeit fürs nächste Abenteuer?')).toBeVisible();
+    await expect(bar).toHaveCount(0);
+  } finally {
+    for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: false }, headers: h });
+  }
+});
+
 test('Mehr with a trip: three groups, no duplicates; "Reiseende" only in the last days', async ({ page }) => {
   const openThailand = async () => {
     await page.goto('/reisen');
