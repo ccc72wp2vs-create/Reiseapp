@@ -5,6 +5,7 @@ import type { UserDto } from '../../../shared/types';
 import { PageHeader } from '../../components/AppShell';
 import { toast } from '../../components/toast';
 import { PushSettings } from './PushSettings';
+import { CalendarSettings } from './CalendarSettings';
 import { Button, Card, ConfirmDialog, Input, SectionTitle, Segmented, TextField } from '../../components/ui';
 import { t } from '../../i18n';
 import { errorMessage, http } from '../../lib/api';
@@ -73,6 +74,9 @@ export default function SettingsPage() {
 
         <SectionTitle>{t.push.title}</SectionTitle>
         <PushSettings />
+
+        <SectionTitle>{t.calendarFeed.title}</SectionTitle>
+        <CalendarSettings />
 
         <SectionTitle>{t.settings.profile}</SectionTitle>
         <Card className="space-y-4 p-5">

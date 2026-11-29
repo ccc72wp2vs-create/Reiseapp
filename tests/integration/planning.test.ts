@@ -125,3 +125,27 @@ describe('plans ("Erst gemeinsam planen")', () => {
     expect(tripId).toBeTruthy();
   });
 });
+
+describe('calendar subscription', () => {
+  it('serves a personal ics feed via a secret, revocable link', async () => {
+    const { owner, tripId } = await trip();
+    await owner.post(`/trips/${tripId}/bookings`, { title: 'Flug BKK → HKT', type: 'flight', startDate: '2026-11-12', startTime: '10:40', startTimezone: 'Asia/Bangkok', priceMinor: 9900, currency: 'EUR', reference: 'GEHEIM1' });
+    expect((await owner.get('/calendar/feed')).body.active).toBe(false);
+    const r = await owner.post('/calendar/feed', {});
+    expect(r.status).toBe(201);
+    expect(r.body.webcal).toMatch(/^webcal:\/\/.+\/api\/v1\/calendar\/[A-Za-z0-9_-]+\.ics$/);
+    const path = new URL(r.body.url).pathname.replace('/api/v1', '');
+    const anon = new (owner.constructor as new (t: TestEnv) => typeof owner)(t);
+    const ics = await anon.req('GET', path);
+    expect(ics.status).toBe(200);
+    expect(ics.headers.get('content-type')).toContain('text/calendar');
+    expect(ics.body).toContain('SUMMARY:Thailand');
+    expect(ics.body).toContain('DTSTART:20261112T034000Z');
+    expect(ics.body).not.toContain('GEHEIM1');
+    expect(ics.body).not.toMatch(/EUR|99,00|€/);
+    await owner.post('/calendar/feed', {}); // rotate: old link stops
+    expect((await anon.req('GET', path)).status).toBe(404);
+    await owner.del('/calendar/feed');
+    expect((await owner.get('/calendar/feed')).body.active).toBe(false);
+  });
+});

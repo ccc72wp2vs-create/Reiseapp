@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.29.0',
+    date: '2026-11-29',
+    items: [
+      { icon: 'route', title: 'Reisen im Apple Kalender', text: 'Flüge, Unterkünfte und deine Aktivitäten automatisch im Kalender – Änderungen kommen von selbst nach. Einrichten unter Einstellungen.', to: '/einstellungen' },
+      { icon: 'sparkles', title: 'Ruhigere Startseite', text: 'Hinweise erscheinen nach Dringlichkeit – höchstens zwei auf einmal, der Rest auf Tipp.' },
+    ],
+  },
+  {
     version: '2.28.0',
     date: '2026-11-29',
     items: [

@@ -343,6 +343,14 @@ Herunterladen: Cloudflare-Dashboard → Storage & Databases → KV → travio-ba
 - **Belege löschen**: Nach Reiseende kann die Inhaberin/der Inhaber in der
   Datenpflege alle gespeicherten Belegdateien auf einmal löschen.
 
+## Kalender-Abo (Apple Kalender)
+
+Unter Einstellungen → Apple Kalender erzeugt jede Person einen geheimen Link
+(`/api/v1/calendar/<token>.ics`, nur der Hash wird gespeichert, Migration 0025).
+Der Feed enthält die eigenen Reisen (keine Pläne/Demo), Buchungen und
+Aktivitäten, an denen man teilnimmt – ohne Preise und Buchungsnummern.
+„Neu verbinden“ ersetzt den Link, „Abo beenden“ löscht ihn.
+
 ## Erweiterungspunkte
 
 - **Wechselkurse:** `fx_source = 'provider'` ist im Datenmodell und UI vorgesehen; ein Anbieter wird serverseitig ergänzt (aktuell bewusst abgelehnt, solange keiner konfiguriert ist).

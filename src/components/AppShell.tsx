@@ -111,7 +111,13 @@ function TripGuard() {
   const { tripId } = useTripState();
   const { trips } = useTrips();
   const { pathname } = useLocation();
-  if (!trips || tripId || NO_TRIP_PATHS.includes(pathname)) return <Outlet />;
+  if (!trips || tripId || NO_TRIP_PATHS.includes(pathname))
+    return (
+      // Keyed by path: each page fades in softly (query changes on the same page do not).
+      <div key={pathname} className="animate-page">
+        <Outlet />
+      </div>
+    );
   return (
     <div className="px-safe pt-safe">
       <div className="mx-auto max-w-sm pt-24 text-center">
