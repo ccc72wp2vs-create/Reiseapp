@@ -34,7 +34,7 @@
   "kv_namespaces": [{ "binding": "BACKUPS", "id": "8432615a34b046b2acda1eeb0e27c4ce" }],
   // Daily ECB reference rates (published ~16:00 CET) for running trips;
   // hourly push reminders (check-in open, travel day tomorrow, balance due).
-  "triggers": { "crons": ["20 15 * * *", "20 5 * * *", "0 * * * *", "40 3 * * 0"] }
+  "triggers": { "crons": ["20 15 * * *", "20 5 * * *", "0 * * * *", "40 3 * * SUN"] }
   // Future: private bucket for booking documents (create it first with
   // `npx wrangler r2 bucket create travio-documents`, then uncomment):
   // "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "travio-documents" }]

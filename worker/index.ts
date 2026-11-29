@@ -22,7 +22,7 @@ export default {
   },
   /** Daily: store the new ECB reference rates for running trips. */
   async scheduled(controller, env, ctx) {
-    if (controller.cron === '40 3 * * 0') {
+    if (controller.cron === '40 3 * * SUN') {
       ctx.waitUntil(
         runBackup(env)
           .then((r) => console.log('backup', r ? `${r.key} ${r.bytes} B, ${r.tables} tables` : 'no KV binding'))
