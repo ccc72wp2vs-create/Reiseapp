@@ -326,9 +326,16 @@ Herunterladen: Cloudflare-Dashboard → Storage & Databases → KV → travio-ba
 
 ## Nächste Reise, Fotos, Tagebuch
 
-- **Nächste Reise** (`/naechste-reise?reise=<id>`): Ziel-Ideen mit Stimmen und
-  freie Zeiträume pro Mitglied; die App berechnet gemeinsame Zeiträume (≥ 5 Tage).
-  Die Inhaberin/der Inhaber legt daraus die Reise an (Land + Daten vorbelegt).
+- **Erst gemeinsam planen** (`/naechste-reise?reise=<id>`): Das „+“ für eine neue
+  Reise fragt „Ich weiß schon wohin und wann“ oder „Erst gemeinsam planen“. Ein
+  Plan ist intern eine Reise mit `is_plan = 1` (Migration 0024) – Mitglieder,
+  Einladungslinks und Rechte funktionieren wie bei Reisen, in Reiselisten,
+  Kasse, Cron-Jobs usw. erscheinen Pläne aber nicht. Mitplanende: Leute, mit
+  denen man schon gereist ist (`GET /trips/people`), alle anderen per Link.
+  Ziel-Ideen mit Stimmen, freie Zeiträume, gemeinsame Zeiträume (≥ 5 Tage).
+  „Als Reise anlegen“ (`POST /trips/:id/convert`) setzt Ziel und Daten; alle
+  Mitplanenden bleiben dabei. Ein neuer Plan „mit dieser Gruppe“ übernimmt die
+  Ideen, die beim letzten Mal nicht gewonnen haben.
 - **Fotos**: im Browser auf max. 1600 px JPEG verkleinert, in D1 gespeichert
   (max. 400 pro Reise), im Rückblick nach Stationen sortiert; das erste Foto
   dient als Titelbild im Archiv.

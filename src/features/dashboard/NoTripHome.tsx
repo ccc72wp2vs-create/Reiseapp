@@ -15,7 +15,7 @@ import type { TripSnapshot, TripSummaryDto } from '../../../shared/types';
 import { CoverArt, Logo } from '../../components/CoverArt';
 import { Card, Skeleton } from '../../components/ui';
 import { t } from '../../i18n';
-import { NextPlanEntry } from '../nextplan/NextPlanEntry';
+import { PlanCards } from '../nextplan/PlanCards';
 import { firstPhotoUrl } from '../photos/PhotoAlbum';
 import { http } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -23,6 +23,7 @@ import { formatDate, money } from '../../lib/format';
 import { tripStore, useOnline } from '../../lib/store';
 
 const NewTripWizard = lazy(() => import('../trips/NewTripWizard'));
+const NewTripChooser = lazy(() => import('../nextplan/NewTripChooser'));
 
 interface Past {
   trip: TripSummaryDto;
@@ -36,6 +37,7 @@ export default function NoTripHome({ archived }: { archived: TripSummaryDto[] })
   const online = useOnline();
   const { user } = useAuth();
   const [wizard, setWizard] = useState<{ iso?: string } | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const [past, setPast] = useState<Past[]>(() => archived.map((trip) => ({ trip, snap: null })));
   const today = todayIn('Europe/Berlin');
 
@@ -118,7 +120,7 @@ export default function NoTripHome({ archived }: { archived: TripSummaryDto[] })
 
       <div className="space-y-3 px-safe pt-4">
         {/* ------------------------------------------------------------ next trip */}
-        <button type="button" disabled={!online} onClick={() => setWizard({})} className="flex w-full items-center gap-3 rounded-[1.25rem] border border-accent/30 bg-accent-soft p-4 text-left disabled:opacity-50">
+        <button type="button" disabled={!online} onClick={() => setChoosing(true)} className="flex w-full items-center gap-3 rounded-[1.25rem] border border-accent/30 bg-accent-soft p-4 text-left disabled:opacity-50">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-accent text-accent-ink">
             <CalendarPlus size={20} />
           </span>
@@ -129,7 +131,7 @@ export default function NoTripHome({ archived }: { archived: TripSummaryDto[] })
           <ArrowRight size={18} className="shrink-0 text-accent" />
         </button>
 
-        {archived[0] && <NextPlanEntry tripId={archived[0].id} snap={past.find((p) => p.trip.id === archived[0].id)?.snap} />}
+        <PlanCards />
 
         {/* ------------------------------------------------------------ ideas */}
         {(ideas.length > 0 || popular.length > 0) && (
@@ -227,7 +229,10 @@ export default function NoTripHome({ archived }: { archived: TripSummaryDto[] })
           </div>
         ))}
       </div>
-      <Suspense fallback={null}>{wizard && <NewTripWizard initialIso={wizard.iso} onClose={() => setWizard(null)} />}</Suspense>
+      <Suspense fallback={null}>
+        {wizard && <NewTripWizard initialIso={wizard.iso} onClose={() => setWizard(null)} />}
+        {choosing && <NewTripChooser onClose={() => setChoosing(false)} />}
+      </Suspense>
     </div>
   );
 }

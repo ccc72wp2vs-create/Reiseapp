@@ -11,8 +11,9 @@ import { http } from '../../lib/api';
 import { formatRange } from '../../lib/format';
 import { tripsList, tripStore, useOnline, useTrips, useTripState } from '../../lib/store';
 import { todayIn, tripPhase } from '../../../shared/trip';
+import { PlanCards } from '../nextplan/PlanCards';
 
-const NewTripWizard = lazy(() => import('./NewTripWizard'));
+const NewTripChooser = lazy(() => import('../nextplan/NewTripChooser'));
 
 /** Status from the dates (the old manual status is not shown any more). */
 export function phaseLabel(trip: Pick<TripSummaryDto, 'startDate' | 'endDate'>, today: string): string {
@@ -119,6 +120,7 @@ export default function TripsPage() {
           </div>
         ) : (
           <>
+            <PlanCards className="mb-6" />
             {active.length === 0 && <p className="text-text-2">{archived.length ? t.trips.noCurrent : t.trips.empty}</p>}
             <ul className={cx('grid gap-4 sm:grid-cols-2')}>{active.map(card)}</ul>
             {!hasThailand && (
@@ -135,7 +137,7 @@ export default function TripsPage() {
           </>
         )}
       </div>
-      <Suspense fallback={null}>{creating && <NewTripWizard onClose={() => setCreating(false)} />}</Suspense>
+      <Suspense fallback={null}>{creating && <NewTripChooser onClose={() => setCreating(false)} />}</Suspense>
     </div>
   );
 }

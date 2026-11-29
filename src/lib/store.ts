@@ -98,31 +98,35 @@ export function useOnline() {
 // Trips list
 // ---------------------------------------------------------------------------
 
-const tripsStore = createStore<{ trips: TripSummaryDto[] | null; loading: boolean; error: string | null }>({
+/** `trips` = real trips only; plans ("Erst gemeinsam planen") are kept apart in `plans`. */
+const tripsStore = createStore<{ trips: TripSummaryDto[] | null; plans: TripSummaryDto[]; loading: boolean; error: string | null }>({
   trips: null,
+  plans: [],
   loading: false,
   error: null,
 });
+const split = (all: TripSummaryDto[]) => ({ trips: all.filter((x) => !x.isPlan), plans: all.filter((x) => x.isPlan) });
 
 export const tripsList = {
   /** The list from the last visit (IndexedDB) – for an instant start. */
   async cached(): Promise<TripSummaryDto[] | null> {
     if (tripsStore.get().trips) return tripsStore.get().trips;
     const cached = await idb.get<TripSummaryDto[]>('meta', 'trips').catch(() => null);
-    if (cached && !tripsStore.get().trips) tripsStore.set({ trips: cached });
-    return cached ?? null;
+    if (cached && !tripsStore.get().trips) tripsStore.set(split(cached));
+    return cached ? split(cached).trips : null;
   },
   async load() {
     if (!tripsStore.get().trips) {
       const cached = await idb.get<TripSummaryDto[]>('meta', 'trips');
-      if (cached) tripsStore.set({ trips: cached });
+      if (cached) tripsStore.set(split(cached));
     }
     tripsStore.set({ loading: true, error: null });
     try {
-      const { trips } = await http.get<{ trips: TripSummaryDto[] }>('/trips');
-      tripsStore.set({ trips, loading: false });
-      await idb.put('meta', trips, 'trips');
-      return trips;
+      const { trips: all } = await http.get<{ trips: TripSummaryDto[] }>('/trips');
+      const parts = split(all);
+      tripsStore.set({ ...parts, loading: false });
+      await idb.put('meta', all, 'trips');
+      return parts.trips;
     } catch (e) {
       tripsStore.set({ loading: false, error: tripsStore.get().trips ? null : errorMessage(e) });
       return tripsStore.get().trips ?? [];

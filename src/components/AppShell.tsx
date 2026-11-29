@@ -27,7 +27,7 @@ const NAV_NO_TRIP = [
   { to: '/kasse', label: t.nav.wallet, icon: Wallet },
   { to: '/mehr', label: t.nav.more, icon: LayoutGrid },
 ];
-const NewTripWizard = lazy(() => import('../features/trips/NewTripWizard'));
+const NewTripChooser = lazy(() => import('../features/nextplan/NewTripChooser'));
 
 function NewTripPlus() {
   const [open, setOpen] = useState(false);
@@ -41,7 +41,7 @@ function NewTripPlus() {
       >
         <Plus size={28} strokeWidth={2.4} />
       </button>
-      <Suspense fallback={null}>{open && <NewTripWizard onClose={() => setOpen(false)} />}</Suspense>
+      <Suspense fallback={null}>{open && <NewTripChooser onClose={() => setOpen(false)} />}</Suspense>
     </>
   );
 }

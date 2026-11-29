@@ -17,12 +17,11 @@ import { pickDefaultTrip, useTrip } from '../../components/AppShell';
 import { toast } from '../../components/toast';
 import { Button, Card, cx } from '../../components/ui';
 import { t } from '../../i18n';
-import { NextPlanEntry } from '../nextplan/NextPlanEntry';
 import { http } from '../../lib/api';
 import { money } from '../../lib/format';
 import { tripsList, tripStore, useOnline, useTrips } from '../../lib/store';
 
-const NewTripWizard = lazy(() => import('../trips/NewTripWizard'));
+const NewTripChooser = lazy(() => import('../nextplan/NewTripChooser'));
 const ARCHIVE_DISMISS = 'travio.archiveAskDismissed';
 
 export function AfterTripHeader({ snap, today }: { snap: TripSnapshot; today: string }) {
@@ -204,17 +203,14 @@ export default function AfterTrip({ snap, today, viewerTravelerId }: { snap: Tri
       </Link>
 
       {/* ---------------------------------------------------------- what's next */}
-      {isOwner && (
-        <button type="button" onClick={() => setPlanning(true)} className="flex w-full items-center gap-3 rounded-[1.25rem] border border-accent/30 bg-accent-soft p-4 text-left">
-          <CalendarPlus size={20} className="shrink-0 text-accent" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">{t.after.nextTrip}</span>
-            <span className="block text-[13px] text-text-2">{t.after.nextTripHint}</span>
-          </span>
-          <ArrowRight size={18} className="shrink-0 text-accent" />
-        </button>
-      )}
-      <NextPlanEntry tripId={snap.trip.id} snap={snap} />
+      <button type="button" onClick={() => setPlanning(true)} className="flex w-full items-center gap-3 rounded-[1.25rem] border border-accent/30 bg-accent-soft p-4 text-left">
+        <CalendarPlus size={20} className="shrink-0 text-accent" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold">{t.after.nextTrip}</span>
+          <span className="block text-[13px] text-text-2">{t.after.nextTripHint}</span>
+        </span>
+        <ArrowRight size={18} className="shrink-0 text-accent" />
+      </button>
       {askArchive && (
         <div className="flex items-center gap-2 rounded-[1.25rem] border border-line bg-surface p-4">
           <Archive size={20} className="shrink-0 text-text-3" />
@@ -229,7 +225,7 @@ export default function AfterTrip({ snap, today, viewerTravelerId }: { snap: Tri
       )}
       {planning && (
         <Suspense fallback={null}>
-          <NewTripWizard source={snap} onClose={() => setPlanning(false)} />
+          <NewTripChooser source={snap} canCopy={isOwner} onClose={() => setPlanning(false)} />
         </Suspense>
       )}
     </div>

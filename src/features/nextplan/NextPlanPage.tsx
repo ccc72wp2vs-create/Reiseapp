@@ -3,9 +3,9 @@
  * with thumbs-up votes and a date poll (everyone enters when they have time,
  * the app shows the periods that suit all). Owner turns an idea into a trip.
  */
-import { CalendarCheck, CalendarPlus, Lightbulb, Plus, ThumbsUp, Trash2, X } from 'lucide-react';
+import { CalendarCheck, CalendarPlus, Lightbulb, Plane, Plus, ThumbsUp, Trash2, UserPlus, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { commonRanges, normalize } from '../../../shared/availability';
 import { COUNTRY_LIST, countryByIso, flag, searchCountries } from '../../../shared/countryList';
 import { todayIn } from '../../../shared/trip';
@@ -13,14 +13,15 @@ import type { AvailabilityDto, PlanIdeaDto, TripSnapshot } from '../../../shared
 import { PageHeader } from '../../components/AppShell';
 import RangeCalendar from '../../components/RangeCalendar';
 import { toast } from '../../components/toast';
-import { Button, Card, ErrorState, IconButton, Input, Sheet, Skeleton, cx } from '../../components/ui';
+import { Button, Card, ConfirmDialog, ErrorState, IconButton, Input, Sheet, Skeleton, cx } from '../../components/ui';
 import { t } from '../../i18n';
 import { http } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatDate } from '../../lib/format';
-import { useOnline, useTripState } from '../../lib/store';
+import { tripsList, useOnline, useTripState } from '../../lib/store';
 
 const NewTripWizard = lazy(() => import('../trips/NewTripWizard'));
+const InviteSheet = lazy(() => import('../trips/TripDetailsPage').then((m) => ({ default: m.InviteSheet })));
 const MIN_DAYS = 5;
 
 /** Country from free text ("Vietnam", "Bali" → no match → free text). */
@@ -53,7 +54,11 @@ export default function NextPlanPage() {
 function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot) => void }) {
   const { user } = useAuth();
   const online = useOnline();
+  const navigate = useNavigate();
   const tripId = snap.trip.id;
+  const isPlan = !!snap.trip.isPlan;
+  const [inviting, setInviting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const isOwner = snap.trip.role === 'owner';
   const ideas = snap.planIdeas ?? [];
   const avail = useMemo(() => snap.availability ?? [], [snap.availability]);
@@ -115,12 +120,45 @@ function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot
     const idea = i ?? topIdea;
     setWizard({ iso: idea?.countryIso ?? undefined, name: idea && !idea.countryIso ? idea.title : undefined, start: r?.from, end: r?.to });
   };
+  async function reload() {
+    setSnap(await http.get<TripSnapshot>(`/trips/${tripId}/snapshot`));
+  }
+  async function removePlan() {
+    try {
+      await http.del(`/trips/${tripId}`);
+      await tripsList.load();
+      toast(t.plans.deleted);
+      navigate('/reisen');
+    } catch (e) {
+      toast.error(e);
+    }
+  }
 
   return (
     <div>
-      <PageHeader title={t.nextPlan.title} eyebrow={t.nextPlan.eyebrow(snap.trip.name)} />
+      <PageHeader title={isPlan ? snap.trip.name : t.nextPlan.title} eyebrow={isPlan ? t.plans.eyebrow : t.nextPlan.eyebrow(snap.trip.name)} />
       <div className="space-y-6 px-safe pb-nav pt-4">
         {!online && <p className="rounded-2xl bg-warn-soft px-4 py-3 text-[14px] text-warn">{t.nextPlan.offline}</p>}
+
+        {/* ------------------------------------------------------------ people */}
+        {isPlan && (
+          <Card className="p-4">
+            <p className="mb-2 text-[13px] font-semibold text-text-2">{t.plans.members}</p>
+            <div className="flex flex-wrap gap-2">
+              {snap.travelers.map((x) => (
+                <span key={x.id} className="inline-flex h-9 items-center gap-2 rounded-full bg-surface-2 px-3 text-[14px] font-semibold">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: x.color }} />
+                  {x.name}
+                </span>
+              ))}
+            </div>
+            {isOwner && (
+              <Button size="sm" variant="secondary" className="mt-3" icon={<UserPlus size={15} />} disabled={!online} onClick={() => setInviting(true)}>
+                {t.plans.invite}
+              </Button>
+            )}
+          </Card>
+        )}
 
         {/* ------------------------------------------------------------ ideas */}
         <section>
@@ -246,11 +284,25 @@ function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot
             </Card>
           )}
         </section>
+
+        {isPlan && isOwner && (
+          <section className="space-y-3">
+            <Button block icon={<Plane size={17} />} disabled={!online} onClick={() => createFrom(undefined, common[0])}>
+              {t.plans.toTrip}
+            </Button>
+            <p className="text-center text-[12px] leading-snug text-text-3">{t.plans.toTripHint}</p>
+            <Button block variant="ghost" icon={<Trash2 size={16} />} disabled={!online} onClick={() => setDeleting(true)}>
+              {t.plans.deletePlan}
+            </Button>
+          </section>
+        )}
       </div>
 
+      <ConfirmDialog open={deleting} title={t.plans.deleteConfirm} message={t.plans.deleteText} onClose={() => setDeleting(false)} onConfirm={removePlan} />
+      <Suspense fallback={null}>{inviting && <InviteSheet snap={snap} onClose={() => setInviting(false)} onCreated={() => void reload()} />}</Suspense>
       {rangeOpen && <RangeSheet onClose={() => setRangeOpen(false)} onSave={(r) => saveRanges([...mine, r])} today={today} />}
       <Suspense fallback={null}>
-        {wizard && <NewTripWizard source={snap} initialIso={wizard.iso} initialName={wizard.name} initialStart={wizard.start} initialEnd={wizard.end} onClose={() => setWizard(null)} />}
+        {wizard && <NewTripWizard source={isPlan ? undefined : snap} plan={isPlan ? snap : undefined} initialIso={wizard.iso} initialName={wizard.name} initialStart={wizard.start} initialEnd={wizard.end} onClose={() => setWizard(null)} />}
       </Suspense>
     </div>
   );

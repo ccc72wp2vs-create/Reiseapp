@@ -428,7 +428,7 @@ test('after an update "Neu in TRAVIO" appears once', async ({ page }) => {
   await page.reload();
   const sheet = page.getByRole('dialog', { name: 'Neu in TRAVIO' });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByText('Bargeld im Blick')).toBeVisible();
+  await expect(sheet.getByText('Erst gemeinsam planen')).toBeVisible();
   await sheet.getByRole('button', { name: 'Alles klar' }).click();
   await expect(sheet).toBeHidden();
   await page.reload();
@@ -636,6 +636,7 @@ test('after the trip: home shows what is open, recap preview and "Nächste Reise
   await expect(page.getByText('Währungsrechner', { exact: false })).toHaveCount(0);
   await expect(page.getByText('Die Reise endet bald', { exact: false })).toHaveCount(0);
   await page.getByRole('button', { name: /Nächste Reise planen/ }).click();
+  await page.getByRole('button', { name: /Ich weiß schon wohin und wann/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Nächste Reise planen' });
   // Wohin? – search, pick → Wann? – two taps in the calendar → Wer?
   await sheet.getByLabel('Land suchen').fill('japan');
@@ -654,13 +655,21 @@ test('after the trip: home shows what is open, recap preview and "Nächste Reise
   await expect(page.getByRole('button', { name: 'Erste Station hinzufügen' })).toBeVisible();
 });
 
-test('next trip: ideas with votes and free dates', async ({ page }, info) => {
+test('plan together: chooser, plan with ideas and dates, then turn it into a trip', async ({ page }, info) => {
   await page.clock.setFixedTime(new Date('2026-11-28T10:00:00Z'));
   await page.reload();
   await page.goto('/reisen');
   await page.getByRole('button', { name: /Thailand 2026/ }).first().click();
-  await page.getByRole('link', { name: /Wohin & wann als Nächstes/ }).click();
-  await expect(page.getByRole('heading', { name: 'Wohin als Nächstes?' })).toBeVisible();
+  await page.getByRole('button', { name: /Nächste Reise planen/ }).click();
+  await page.getByRole('button', { name: /Erst gemeinsam planen/ }).click();
+  const create = page.getByRole('dialog', { name: 'Gemeinsam planen' });
+  const planName = `Sommer ${info.project.name}`;
+  await create.getByLabel('Wie nennt ihr den Plan?').fill(planName);
+  await create.getByRole('button', { name: 'Plan anlegen' }).click();
+  await expect(page).toHaveURL(/naechste-reise/);
+  await expect(page.getByRole('heading', { name: planName })).toBeVisible();
+  await expect(page.getByText('Mit dabei')).toBeVisible();
+
   const idea = `Lissabon ${info.project.name}`;
   await page.getByLabel('Idee hinzufügen').first().fill(idea);
   await page.getByRole('button', { name: 'Idee hinzufügen' }).click();
@@ -668,6 +677,7 @@ test('next trip: ideas with votes and free dates', async ({ page }, info) => {
   await expect(row.getByText(/1 Stimme/)).toBeVisible();
   await row.getByRole('button', { name: 'Stimme zurücknehmen' }).click();
   await expect(row.getByText(/0 Stimmen/)).toBeVisible();
+  await row.getByRole('button', { name: 'Dafür stimmen' }).click();
   await page.getByRole('button', { name: 'Zeitraum hinzufügen' }).click();
   const sheet = page.getByRole('dialog', { name: 'Wann hast du Zeit?' });
   await sheet.getByRole('button', { name: 'Nächster Monat' }).click();
@@ -675,8 +685,26 @@ test('next trip: ideas with votes and free dates', async ({ page }, info) => {
   await sheet.getByRole('button', { name: /^12\. / }).first().click();
   await sheet.getByRole('button', { name: 'Speichern' }).click();
   await expect(sheet).toBeHidden();
-  await expect(page.getByRole('listitem').getByText(/03\.12\.2026 – 12\.12\.2026|03\.01\.2027 – 12\.01\.2027/)).toBeVisible();
-  await expect(page.getByText(/von \d+ haben eingetragen/)).toBeVisible();
+  await expect(page.getByText(/1 von 1 haben eingetragen/)).toBeVisible();
+
+  // the plan shows under Reisen, not as a trip
+  await page.goto('/reisen');
+  await expect(page.getByRole('link', { name: new RegExp(planName) })).toBeVisible();
+  await page.getByRole('link', { name: new RegExp(planName) }).click();
+
+  await page.getByRole('button', { name: 'Als Reise anlegen' }).last().click();
+  const wiz = page.getByRole('dialog', { name: 'Als Reise anlegen' });
+  await expect(wiz.getByRole('heading', { name: 'Wann?' })).toBeVisible();
+  await wiz.getByRole('button', { name: 'Nächster Monat' }).click();
+  await wiz.getByRole('button', { name: /^3\. / }).first().click();
+  await wiz.getByRole('button', { name: /^12\. / }).first().click();
+  await wiz.getByRole('button', { name: 'Weiter' }).click();
+  await wiz.getByLabel('Name der Reise').fill(`Lissabon-Reise ${info.project.name}`);
+  await wiz.getByRole('button', { name: 'Reise anlegen' }).click();
+  await expect(page).toHaveURL(/\/reise/);
+  await page.goto('/reisen');
+  await expect(page.getByRole('link', { name: new RegExp(planName) })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: new RegExp(`Lissabon-Reise ${info.project.name}`) })).toBeVisible();
 });
 
 test('no current trip: personal home with ideas and archive cards, nav Start · Reisen · + · Kasse · Mehr', async ({ page }) => {
@@ -692,6 +720,7 @@ test('no current trip: personal home with ideas and archive cards, nav Start · 
     await expect(nav.getByRole('link', { name: 'Reisen' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Plan' })).toHaveCount(0);
     await nav.getByRole('button', { name: 'Neue Reise' }).click();
+    await page.getByRole('button', { name: /Ich weiß schon wohin und wann/ }).click();
     await expect(page.getByRole('heading', { name: 'Wohin geht die Reise?' })).toBeVisible();
     await page.getByRole('button', { name: 'Abbrechen' }).click();
     // personal wallet across all trips

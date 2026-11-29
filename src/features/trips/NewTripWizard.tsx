@@ -36,6 +36,7 @@ const currencyName = (code: string) => {
 export default function NewTripWizard({
   onClose,
   source,
+  plan,
   initialIso,
   initialName,
   initialStart,
@@ -43,6 +44,8 @@ export default function NewTripWizard({
 }: {
   onClose: () => void;
   source?: TripSnapshot;
+  /** Turn this plan ("Erst gemeinsam planen") into the trip – its people stay. */
+  plan?: TripSnapshot;
   /** Preselected country (from an idea on the home screen). */
   initialIso?: string;
   /** Free-text destination (idea without a country match). */
@@ -57,7 +60,7 @@ export default function NewTripWizard({
   const { me } = useTrip();
   const past = useMemo(() => [...(trips ?? [])].filter((x) => !x.isDemo).sort((a, b) => b.endDate.localeCompare(a.endDate)), [trips]);
   const lastWithOrigin = past.find((x) => x.originName);
-  const baseDefault = source?.trip.baseCurrency ?? past[0]?.baseCurrency ?? 'EUR';
+  const baseDefault = plan?.trip.baseCurrency ?? source?.trip.baseCurrency ?? past[0]?.baseCurrency ?? 'EUR';
 
   const preset = initialIso ? countryByIso(initialIso) : initialName ? { iso: null, name: initialName, currency: null } : null;
   const [step, setStep] = useState(preset ? (initialStart && initialEnd ? 2 : 1) : 0);
@@ -122,9 +125,11 @@ export default function NewTripWizard({
         originLng: origin.name.trim() ? origin.lng : null,
         dailyBudgetMinor: budget.trim() ? parseAmount(budget, base) : null,
       };
-      const { trip } = source
-        ? await http.post<{ trip: TripDto }>(`/trips/${source.trip.id}/copy`, { ...body, packing, travelerIds: coming })
-        : await http.post<{ trip: TripDto }>('/trips', body);
+      const { trip } = plan
+        ? await http.post<{ trip: TripDto }>(`/trips/${plan.trip.id}/convert`, { ...body, status: 'planning' })
+        : source
+          ? await http.post<{ trip: TripDto }>(`/trips/${source.trip.id}/copy`, { ...body, packing, travelerIds: coming })
+          : await http.post<{ trip: TripDto }>('/trips', body);
       for (const n of newNames) await http.post(`/trips/${trip.id}/travelers`, { name: n });
       if (checklist) for (const item of departureChecklist(country.iso, start, today)) await http.post(`/trips/${trip.id}/todos`, item);
       await tripsList.load();
@@ -146,7 +151,7 @@ export default function NewTripWizard({
       open
       onClose={onClose}
       size="lg"
-      title={source ? t.after.nextTrip : t.trips.new}
+      title={plan ? t.plans.toTrip : source ? t.after.nextTrip : t.trips.new}
       footer={
         <>
           {step > 0 ? (
@@ -250,6 +255,19 @@ export default function NewTripWizard({
       {step === 2 && (
         <section className="space-y-5">
           <h2 className="font-display text-[24px] font-semibold">{t.newTrip.who}</h2>
+          {plan && (
+            <div>
+              <p className="mb-2 text-[13px] font-semibold text-text-2">{t.plans.members}</p>
+              <div className="flex flex-wrap gap-2">
+                {plan.travelers.map((x) => (
+                  <span key={x.id} className="inline-flex h-10 items-center gap-2 rounded-full bg-text px-3.5 text-[14px] font-semibold text-bg">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: x.color }} />
+                    {x.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           {others.length > 0 && (
             <div>
               <p className="mb-2 text-[13px] font-semibold text-text-2">{t.after.whoComes}</p>
@@ -273,7 +291,7 @@ export default function NewTripWizard({
             </div>
           )}
           <div>
-            <p className="mb-2 text-[13px] font-semibold text-text-2">{others.length ? t.newTrip.morePeople : t.newTrip.people}</p>
+            <p className="mb-2 text-[13px] font-semibold text-text-2">{others.length || plan ? t.newTrip.morePeople : t.newTrip.people}</p>
             <form
               className="flex gap-2"
               onSubmit={(e) => {

@@ -118,7 +118,7 @@ const userIdsOf = (snap: TripSnapshot, travelerIds: readonly string[]) =>
 export async function runPushChecks(env: Env, now = new Date()): Promise<number> {
   if (!pushConfig(env).enabled) return 0;
   const day = now.toISOString().slice(0, 10);
-  const { results: trips } = await env.DB.prepare('SELECT id FROM trips WHERE start_date <= ? AND end_date >= ?')
+  const { results: trips } = await env.DB.prepare('SELECT id FROM trips WHERE start_date <= ? AND end_date >= ? AND is_plan = 0')
     .bind(addDaysToDate(day, 3), addDaysToDate(day, -1))
     .all<{ id: string }>();
   let sent = 0;

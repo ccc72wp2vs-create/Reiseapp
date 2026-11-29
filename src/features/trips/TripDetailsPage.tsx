@@ -505,7 +505,7 @@ function Members({ snap }: { snap: TripSnapshot }) {
  * Creates a single-use invitation link. When created for an existing person
  * of the travel group, the new account is linked to exactly that person.
  */
-function InviteSheet({
+export function InviteSheet({
   snap,
   presetTravelerId,
   onClose,

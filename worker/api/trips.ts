@@ -12,6 +12,7 @@ import {
   travelerUpdateSchema,
   tripCreateSchema,
   tripUpdateSchema,
+  currency,
 } from '../../shared/schemas';
 import type { DestinationDto, InvitationDto, TravelerDto } from '../../shared/types';
 import {
@@ -58,6 +59,91 @@ trips.post('/', async (c) => {
   const { tripId, stmts } = createTripStatements(c.env.DB, user, input);
   await c.env.DB.batch(stmts);
   return c.json({ trip: await getTripDto(c.env.DB, tripId, 'owner', user.id) }, 201);
+});
+
+// ---------------------------------------------------------------------------
+// Plans ("Erst gemeinsam planen") – a trip without destination/dates yet
+// ---------------------------------------------------------------------------
+
+/** People the caller has travelled with (members of shared trips/plans). */
+trips.get('/people', async (c) => {
+  const me = currentUser(c).id;
+  const { results } = await c.env.DB.prepare(
+    `SELECT u.id AS user_id, u.display_name, t.name AS trip_name, t.start_date, t.is_plan
+       FROM trip_members mine
+       JOIN trip_members other ON other.trip_id = mine.trip_id AND other.user_id != mine.user_id
+       JOIN users u ON u.id = other.user_id
+       JOIN trips t ON t.id = mine.trip_id
+      WHERE mine.user_id = ? AND t.is_demo = 0
+      ORDER BY t.start_date DESC`,
+  )
+    .bind(me)
+    .all<{ user_id: string; display_name: string; trip_name: string; is_plan: number }>();
+  const map = new Map<string, { userId: string; displayName: string; trips: string[] }>();
+  for (const r of results) {
+    const p = map.get(r.user_id) ?? { userId: r.user_id, displayName: r.display_name, trips: [] };
+    if (!r.is_plan && !p.trips.includes(r.trip_name)) p.trips.push(r.trip_name);
+    map.set(r.user_id, p);
+  }
+  return c.json({ people: [...map.values()].sort((a, b) => a.displayName.localeCompare(b.displayName, 'de')) });
+});
+
+const planCreateSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  userIds: z.array(z.string().uuid()).max(30).default([]),
+  baseCurrency: currency.optional(),
+  /** Carry over the ideas that were not chosen from an earlier plan/trip. */
+  fromTripId: z.string().uuid().nullable().optional(),
+});
+
+trips.post('/plans', async (c) => {
+  const user = currentUser(c);
+  const input = await parseJson(c, planCreateSchema);
+  const db = c.env.DB;
+  const today = nowIso().slice(0, 10);
+  const { tripId, stmts } = createTripStatements(
+    db,
+    user,
+    { name: input.name, startDate: today, endDate: today, baseCurrency: input.baseCurrency ?? 'EUR', status: 'planning', homeTimezone: 'Europe/Berlin' },
+    { isPlan: true },
+  );
+  // Only people the caller already shares a trip with can be added directly; others get an invite link.
+  const known = new Set(
+    (
+      await db
+        .prepare(`SELECT DISTINCT o.user_id FROM trip_members m JOIN trip_members o ON o.trip_id = m.trip_id WHERE m.user_id = ? AND o.user_id != ?`)
+        .bind(user.id, user.id)
+        .all<{ user_id: string }>()
+    ).results.map((r) => r.user_id),
+  );
+  const ids = [...new Set(input.userIds)].filter((id) => known.has(id));
+  const now = nowIso();
+  if (ids.length) {
+    const users = (await db.prepare(`SELECT id, display_name FROM users WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ id: string; display_name: string }>()).results;
+    users.forEach((u, i) => {
+      stmts.push(
+        db.prepare('INSERT INTO trip_members (trip_id, user_id, role, created_at) VALUES (?, ?, ?, ?)').bind(tripId, u.id, 'editor', now),
+        db
+          .prepare('INSERT INTO travelers (id, trip_id, name, user_id, color, sort_order, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)')
+          .bind(uuid(), tripId, u.display_name, u.id, TRAVELER_COLORS[(i + 1) % TRAVELER_COLORS.length], i + 1, now, now),
+      );
+    });
+  }
+  if (input.fromTripId) {
+    const member = await db.prepare('SELECT 1 FROM trip_members WHERE trip_id = ? AND user_id = ?').bind(input.fromTripId, user.id).first();
+    const src = member ? await db.prepare('SELECT destination_country, is_plan FROM trips WHERE id = ?').bind(input.fromTripId).first<{ destination_country: string | null; is_plan: number }>() : null;
+    if (src) {
+      const ideas = (await db.prepare('SELECT title, country_iso, note, created_by, created_at FROM plan_ideas WHERE trip_id = ?').bind(input.fromTripId).all<Record<string, string | null>>()).results;
+      // The destination that won (became the trip) is not carried over.
+      for (const i of ideas.filter((x) => src.is_plan || x.title !== src.destination_country))
+        stmts.push(
+          db.prepare('INSERT INTO plan_ideas (id, trip_id, title, country_iso, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(uuid(), tripId, i.title, i.country_iso, i.note, i.created_by, i.created_at),
+        );
+    }
+  }
+  await db.batch(stmts);
+  await audit(db, { tripId, userId: user.id, entity: 'trip', entityId: tripId, action: 'create', summary: 'Plan angelegt' });
+  return c.json({ trip: await getTripDto(db, tripId, 'owner', user.id) }, 201);
 });
 
 // ---------------------------------------------------------------------------
@@ -200,6 +286,42 @@ trips.post('/:tripId/copy', async (c) => {
   }
   await db.batch(stmts);
   return c.json({ trip: await getTripDto(db, tripId, 'owner', user.id) }, 201);
+});
+
+/** Plan → trip: destination and dates are set, members and travelers stay. */
+trips.post('/:tripId/convert', async (c) => {
+  requireRole(c, 'owner');
+  const t = c.get('trip');
+  const user = currentUser(c);
+  const db = c.env.DB;
+  const current = await getTripDto(db, t.tripId, t.role, user.id);
+  if (!current?.isPlan) throw new ApiError('validation_failed', 'Das ist schon eine Reise.');
+  const input = await parseJson(c, tripCreateSchema);
+  await db
+    .prepare(
+      `UPDATE trips SET name = ?, destination_country = ?, start_date = ?, end_date = ?, base_currency = ?, local_currency = ?,
+         origin_name = ?, origin_lat = ?, origin_lng = ?, home_timezone = ?, daily_budget_minor = ?, status = ?, is_plan = 0,
+         version = version + 1, updated_at = ? WHERE id = ?`,
+    )
+    .bind(
+      input.name,
+      input.destinationCountry ?? null,
+      input.startDate,
+      input.endDate,
+      input.baseCurrency,
+      input.localCurrency ?? null,
+      input.originName ?? null,
+      input.originLat ?? null,
+      input.originLng ?? null,
+      input.homeTimezone,
+      input.dailyBudgetMinor ?? null,
+      input.status,
+      nowIso(),
+      t.tripId,
+    )
+    .run();
+  await audit(db, { tripId: t.tripId, userId: user.id, entity: 'trip', entityId: t.tripId, action: 'update', summary: 'Plan wurde zur Reise' });
+  return c.json({ trip: await getTripDto(db, t.tripId, t.role, user.id) });
 });
 
 trips.delete('/:tripId', async (c) => {

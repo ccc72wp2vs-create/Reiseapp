@@ -121,7 +121,7 @@ export async function refreshTripRates(db: D1Database, tripId: string, today: st
 /** Daily job: refresh every trip that is running (or starts within 10 days). */
 export async function refreshActiveTrips(db: D1Database, today: string): Promise<number> {
   const { results } = await db
-    .prepare('SELECT id FROM trips WHERE start_date <= ? AND end_date >= ?')
+    .prepare('SELECT id FROM trips WHERE start_date <= ? AND end_date >= ? AND is_plan = 0')
     .bind(addDaysToDate(today, 10), addDaysToDate(today, -1))
     .all<{ id: string }>();
   let added = 0;

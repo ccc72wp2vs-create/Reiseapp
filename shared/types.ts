@@ -39,6 +39,8 @@ export interface AuthStatus {
 
 export interface TripDto extends Versioned {
   name: string;
+  /** A plan ("Erst gemeinsam planen"): no destination/dates yet; hidden from trip lists. */
+  isPlan?: boolean;
   destinationCountry: string | null;
   startDate: string;
   endDate: string;
@@ -545,4 +547,12 @@ export interface DiaryDto {
   date: string;
   text: string;
   updatedAt: string;
+}
+
+/** Someone the user has travelled with (for picking plan members). */
+export interface CoTravelerDto {
+  userId: string;
+  displayName: string;
+  /** Names of shared trips, newest first. */
+  trips: string[];
 }

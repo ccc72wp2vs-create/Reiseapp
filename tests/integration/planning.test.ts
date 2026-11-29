@@ -96,3 +96,32 @@ describe('weekly backup', () => {
     expect(dump.tables.photos[0].mime).toBe('image/jpeg');
   });
 });
+
+describe('plans ("Erst gemeinsam planen")', () => {
+  it('creates a plan with known co-travellers only, converts it into a trip and carries over unchosen ideas', async () => {
+    const { owner, viewer, tripId } = await trip();
+    const people = (await owner.get('/trips/people')).body.people;
+    expect(people.map((p: { displayName: string }) => p.displayName)).toEqual(['Lilli']);
+    const lilliId = people[0].userId;
+
+    const r = await owner.post('/trips/plans', { name: 'Sommer 2027', userIds: [lilliId, '00000000-0000-4000-8000-000000000000'] });
+    expect(r.status).toBe(201);
+    const plan = r.body.trip;
+    expect(plan.isPlan).toBe(true);
+    const snap = (await viewer.get(`/trips/${plan.id}/snapshot`)).body;
+    expect(snap.travelers.map((x: { name: string }) => x.name).sort()).toEqual(['Lilli', 'Owner']);
+    expect((await viewer.get('/trips')).body.trips.find((x: { id: string }) => x.id === plan.id).isPlan).toBe(true);
+
+    await viewer.post(`/trips/${plan.id}/plan-ideas`, { title: 'Japan', countryIso: 'JP' });
+    await viewer.post(`/trips/${plan.id}/plan-ideas`, { title: 'Portugal', countryIso: 'PT' });
+    expect((await viewer.post(`/trips/${plan.id}/convert`, { name: 'Japan 2027', startDate: '2027-07-01', endDate: '2027-07-14', baseCurrency: 'EUR', destinationCountry: 'Japan' })).status).toBe(403);
+    const conv = await owner.post(`/trips/${plan.id}/convert`, { name: 'Japan 2027', startDate: '2027-07-01', endDate: '2027-07-14', baseCurrency: 'EUR', destinationCountry: 'Japan', localCurrency: 'JPY' });
+    expect(conv.body.trip).toMatchObject({ isPlan: false, name: 'Japan 2027', startDate: '2027-07-01', localCurrency: 'JPY' });
+    expect((await owner.post(`/trips/${plan.id}/convert`, { name: 'x', startDate: '2027-07-01', endDate: '2027-07-14', baseCurrency: 'EUR' })).status).toBe(422);
+
+    const next = await owner.post('/trips/plans', { name: 'Danach', fromTripId: plan.id });
+    const nsnap = (await owner.get(`/trips/${next.body.trip.id}/snapshot`)).body;
+    expect(nsnap.planIdeas.map((i: { title: string }) => i.title)).toEqual(['Portugal']);
+    expect(tripId).toBeTruthy();
+  });
+});

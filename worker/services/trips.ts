@@ -45,6 +45,7 @@ export function tripRowToDto(row: Row, role: Role): TripDto {
     homeTimezone: row.home_timezone as string,
     importKey: (row.import_key as string) ?? null,
     isDemo: row.is_demo === 1,
+    isPlan: row.is_plan === 1,
     dailyBudgetMinor: (row.daily_budget_minor as number) ?? null,
     emergencyNotes: (row.emergency_notes as string) ?? null,
     role,
@@ -122,7 +123,7 @@ export function createTripStatements(
   db: D1Database,
   owner: { id: string; displayName: string },
   input: NewTripInput,
-  opts: { id?: string; importKey?: string | null; isDemo?: boolean; ownerTravelerId?: string } = {},
+  opts: { id?: string; importKey?: string | null; isDemo?: boolean; ownerTravelerId?: string; isPlan?: boolean } = {},
 ): { tripId: string; ownerTravelerId: string; stmts: D1PreparedStatement[] } {
   const tripId = opts.id ?? uuid();
   const ownerTravelerId = opts.ownerTravelerId ?? uuid();
@@ -132,8 +133,8 @@ export function createTripStatements(
       .prepare(
         `INSERT INTO trips (id, name, destination_country, start_date, end_date, cover_image_url, base_currency,
            local_currency, description, status, origin_name, origin_lat, origin_lng, home_timezone, import_key,
-           is_demo, created_by, daily_budget_minor, version, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+           is_demo, created_by, daily_budget_minor, is_plan, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       )
       .bind(
         tripId,
@@ -154,6 +155,7 @@ export function createTripStatements(
         opts.isDemo ? 1 : 0,
         owner.id,
         input.dailyBudgetMinor ?? null,
+        opts.isPlan ? 1 : 0,
         now,
         now,
       ),

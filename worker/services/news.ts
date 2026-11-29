@@ -208,7 +208,7 @@ async function summarize(env: Env, text: string): Promise<string | null> {
 /** Hourly: fetch sources once, file relevant items per running trip, push urgent ones. */
 export async function refreshNews(env: Env, now = new Date()): Promise<number> {
   const day = now.toISOString().slice(0, 10);
-  const { results: trips } = await env.DB.prepare('SELECT id, destination_country FROM trips WHERE start_date <= ? AND end_date >= ?')
+  const { results: trips } = await env.DB.prepare('SELECT id, destination_country FROM trips WHERE start_date <= ? AND end_date >= ? AND is_plan = 0')
     .bind(addDaysToDate(day, 7), addDaysToDate(day, -1))
     .all<{ id: string; destination_country: string | null }>();
   if (!trips.length) return 0;
