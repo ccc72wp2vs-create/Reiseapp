@@ -122,8 +122,19 @@ export default function EmergencyPage() {
           </>
         )}
 
-        <SectionTitle>{profile === 'th' ? t.emergency.embassy : t.emergency.cards}</SectionTitle>
+        <SectionTitle>{t.emergency.embassy}</SectionTitle>
         <Card className="divide-y divide-line">
+          {profile !== 'th' && (
+            <a href="https://www.auswaertiges-amt.de" target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 p-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+                <Building2 size={20} />
+              </span>
+              <span className="min-w-0 flex-1 self-center">
+                <span className="block font-semibold">{t.emergency.embassyFind(trip.destinationCountry)}</span>
+                <span className="block text-[13px] text-text-3">{t.emergency.embassyFindHint}</span>
+              </span>
+            </a>
+          )}
           {profile === 'th' && (
             <CallRow label="Deutsche Botschaft Bangkok" hint="9 South Sathorn Road, Bangkok 10120 · auch außerhalb der Öffnungszeiten" tel="+6622879000" display="+66 2 287 9000" icon={<Building2 size={20} />} />
           )}

@@ -9,7 +9,7 @@ import type { ActivityDto } from '../../../shared/types';
 import { useTrip } from '../../components/AppShell';
 import { coordToInput, CoordsFields, MoneyField, parseCoord } from '../../components/inputs';
 import { toast } from '../../components/toast';
-import { Button, Chip, ConfirmDialog, SelectField, Sheet, TextAreaField, TextField, Toggle } from '../../components/ui';
+import { Button, Chip, SelectField, Sheet, TextAreaField, TextField, Toggle } from '../../components/ui';
 import { t } from '../../i18n';
 import { formatWeekdayShort } from '../../lib/format';
 import { isOnline, tripStore } from '../../lib/store';
@@ -68,7 +68,13 @@ export default function ActivitySheet({
     travelerIds: (base?.travelerIds ?? defaults?.travelerIds ?? []).filter((id) => snap!.travelers.some((x) => x.id === id)),
   }));
   const [error, setError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState(false);
+  // Deleting needs no extra question – the toast offers "Widerrufen".
+  function remove() {
+    if (!base) return;
+    tripStore.activities.remove(base.id);
+    deletedActivity(base);
+    onClose();
+  }
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   const days = useMemo(() => {
@@ -264,26 +270,13 @@ export default function ActivitySheet({
               <Button variant="secondary" size="sm" icon={<Copy size={16} />} onClick={duplicate}>
                 {t.common.duplicate}
               </Button>
-              <Button variant="danger" size="sm" icon={<Trash2 size={16} />} onClick={() => setConfirm(true)}>
+              <Button variant="danger" size="sm" icon={<Trash2 size={16} />} onClick={() => void remove()}>
                 {t.common.delete}
               </Button>
             </div>
           )}
         </form>
       </Sheet>
-      {base && (
-        <ConfirmDialog
-          open={confirm}
-          onClose={() => setConfirm(false)}
-          title={t.common.delete}
-          message={t.plan.deleteConfirm(base.title)}
-          onConfirm={() => {
-            tripStore.activities.remove(base.id);
-            deletedActivity(base);
-            onClose();
-          }}
-        />
-      )}
       {expenseOpen && base && (
         <Suspense fallback={null}>
           <ExpenseSheet

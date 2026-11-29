@@ -756,9 +756,21 @@ test('Mehr without an open trip: no trip rows, no duplicates; trip pages show a 
   }
 });
 
-test('Mehr with a trip: "Reiseende" groups Reise abschließen, Rückblick and Endabrechnung', async ({ page }) => {
-  await page.goto('/mehr');
+test('Mehr with a trip: three groups, no duplicates; "Reiseende" only in the last days', async ({ page }) => {
+  const openThailand = async () => {
+    await page.goto('/reisen');
+    await page.getByRole('button', { name: /Thailand 2026/ }).first().click();
+    await page.goto('/mehr');
+  };
+  await openThailand();
   await expect(page.getByRole('link', { name: /^Meine Reisen/ })).toHaveCount(0);
+  for (const g of ['Planen', 'Unterwegs', 'Pflege']) await expect(page.getByRole('heading', { name: g })).toBeVisible();
+  // already on the home screen / in the plan – not again here
+  for (const n of ['Suche', 'Ideen']) await expect(page.getByRole('link', { name: new RegExp(`^${n}`) })).toHaveCount(0);
+  await expect(page.getByText('In Vorbereitung')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Reiseende/ })).toHaveCount(0); // 12.11.: two weeks to go
+  await page.clock.setFixedTime(new Date('2026-11-24T10:00:00+07:00'));
+  await openThailand();
   await page.getByRole('button', { name: /^Reiseende/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Reiseende' });
   await expect(sheet.getByRole('link', { name: /^Rückblick/ })).toBeVisible();

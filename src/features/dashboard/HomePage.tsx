@@ -452,10 +452,7 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
             {phase.phase !== 'after' && clarifications.length > 0 && (
               <Link to="/buchungen?klaeren=1" className="flex items-center gap-3 rounded-[1.25rem] border border-line bg-surface p-4">
                 <CircleHelp className="shrink-0 text-warn" size={20} />
-                <p className="flex-1 text-[14px] text-text-2">
-                  <span className="font-semibold text-text">{clarifications.length}</span> {clarifications.length === 1 ? 'Buchung' : 'Buchungen'} mit offenen
-                  Angaben
-                </p>
+                <p className="flex-1 text-[14px] text-text-2">{t.home.clarifyCount(clarifications.length)}</p>
                 <ArrowRight size={18} className="text-text-3" />
               </Link>
             )}

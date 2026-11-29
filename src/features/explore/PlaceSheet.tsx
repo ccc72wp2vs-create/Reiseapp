@@ -5,7 +5,7 @@ import type { PlaceDto } from '../../../shared/types';
 import { useTrip } from '../../components/AppShell';
 import { coordToInput, CoordsFields, parseCoord } from '../../components/inputs';
 import { toast } from '../../components/toast';
-import { Button, ConfirmDialog, SelectField, Sheet, TextAreaField, TextField, Toggle } from '../../components/ui';
+import { Button, SelectField, Sheet, TextAreaField, TextField, Toggle } from '../../components/ui';
 import { t } from '../../i18n';
 import { isOnline, tripStore } from '../../lib/store';
 import { deletedPlace } from '../../lib/undo';
@@ -36,7 +36,13 @@ export default function PlaceSheet({
     destinationId: place ? (place.destinationId ?? '') : (defaultDestinationId ?? ''),
   }));
   const [error, setError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState(false);
+  // Deleting needs no extra question – the toast offers "Widerrufen".
+  function remove() {
+    if (!place) return;
+    tripStore.places.remove(place.id);
+    deletedPlace(place);
+    onClose();
+  }
   const [locating, setLocating] = useState(false);
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -136,26 +142,13 @@ export default function PlaceSheet({
           )}
           {place && (
             <div className="border-t border-line pt-4">
-              <Button variant="danger" size="sm" icon={<Trash2 size={16} />} onClick={() => setConfirm(true)}>
+              <Button variant="danger" size="sm" icon={<Trash2 size={16} />} onClick={() => void remove()}>
                 {t.common.delete}
               </Button>
             </div>
           )}
         </form>
       </Sheet>
-      {place && (
-        <ConfirmDialog
-          open={confirm}
-          onClose={() => setConfirm(false)}
-          title={t.common.delete}
-          message={t.explore.deleteConfirm(place.name)}
-          onConfirm={() => {
-            tripStore.places.remove(place.id);
-            deletedPlace(place);
-            onClose();
-          }}
-        />
-      )}
     </>
   );
 }

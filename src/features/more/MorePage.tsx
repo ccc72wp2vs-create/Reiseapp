@@ -1,15 +1,15 @@
-import { ChevronRight, CloudOff, Download, FlaskConical, Languages, Lightbulb, ListTodo, Luggage, MessageSquareHeart, Search, Star, Wand2, Map, Settings, Siren, Receipt, Smartphone, Sparkles, Ticket, Trash2, Users } from 'lucide-react';
+import { ChevronRight, CloudOff, Download, ListTodo, Luggage, MessageSquareHeart, Star, Wand2, Map, Settings, Siren, Receipt, Smartphone, Sparkles, Ticket, Trash2, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { WhatsNewSheet } from '../../components/WhatsNew';
 import { PageHeader, useTrip } from '../../components/AppShell';
 import { OfflineCapabilities } from '../../components/SyncStatus';
 import { toast } from '../../components/toast';
-import { Badge, Button, ConfirmDialog, SectionTitle, Sheet } from '../../components/ui';
+import { Button, ConfirmDialog, SectionTitle, Sheet } from '../../components/ui';
 import { t } from '../../i18n';
 import { http } from '../../lib/api';
 import { tripsList, tripStore, useOnline, useTrips } from '../../lib/store';
-import { LANG_NAMES, phraseLangFor } from '../../lib/phrasebook';
+import { todayIn, tripPhase } from '../../../shared/trip';
 import { hygieneIssues } from '../../../shared/hygiene';
 
 function Row({ to, icon, label, hint, onClick }: { to?: string; icon: ReactNode; label: string; hint?: ReactNode; onClick?: () => void }) {
@@ -38,25 +38,15 @@ export default function MorePage() {
   const online = useOnline();
   const [offlineOpen, setOfflineOpen] = useState(false);
   const [confirmDemo, setConfirmDemo] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [newsOpen, setNewsOpen] = useState(false);
-  const phraseLang = phraseLangFor(snap?.trip.destinationCountry);
   const hasDemo = (trips ?? []).some((x) => x.isDemo);
+  // "Reiseende" from the last three days on (and after the trip).
+  const showTripEnd = !!snap && (() => {
+    const p = tripPhase(snap.trip, todayIn(snap.destinations[0]?.timezone ?? snap.trip.homeTimezone));
+    return p.phase === 'after' || (p.phase === 'during' && p.daysRemaining <= 3);
+  })();
   const items = snap ? snap.packingItems.filter((i) => snap.packingLists.some((l) => l.id === i.listId && !l.isTemplate)) : [];
 
-  async function loadDemo() {
-    setBusy(true);
-    try {
-      const r = await http.post<{ tripId: string; created: boolean }>('/imports/demo-thailand');
-      await tripsList.load();
-      await tripStore.select(r.tripId);
-      toast(r.created ? t.success.imported : t.success.alreadyImported, r.created ? 'success' : 'info');
-    } catch (e) {
-      toast.error(e);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <div>
@@ -81,20 +71,23 @@ export default function MorePage() {
           )
         ) : (
         <>
-        <SectionTitle>{t.more.trip}</SectionTitle>
+        <SectionTitle>{t.more.groupPlan}</SectionTitle>
         <ul className="overflow-hidden rounded-[1.5rem] border border-line bg-surface">
           <Row to="/reise" icon={<Users size={19} />} label={t.trips.overview} hint={`${t.destinations.title} · ${t.travelers.title}`} />
           <Row to="/route" icon={<Map size={19} />} label={t.trips.route} />
-          <Row to="/todos" icon={<ListTodo size={19} />} label={t.todos.title} hint={snap?.todos?.length ? t.todos.hint((snap.todos ?? []).filter((x) => !x.done).length, 0) : t.todos.quickHint} />
-          <Row to="/plan?ansicht=ideen" icon={<Lightbulb size={19} />} label={t.ideas.moreRow} hint={t.ideas.moreHint} />
           <Row to="/buchungen" icon={<Ticket size={19} />} label={t.bookings.title} hint={snap ? `${snap.bookings.length}` : undefined} />
-          <Row onClick={() => setEndOpen(true)} icon={<Star size={19} />} label={t.more.tripEnd} hint={t.more.tripEndHint} />
-          {isOwner && <Row to="/app-feedback" icon={<MessageSquareHeart size={19} />} label={t.feedback.appTitle} hint={t.feedback.appRowHint} />}
-          {phraseLang && <Row to="/sprache" icon={<Languages size={19} />} label={`${t.phrasebook.titleGeneric}: ${LANG_NAMES[phraseLang]}`} hint={t.phrasebook.eyebrow} />}
-          <Row to="/suche" icon={<Search size={19} />} label={t.search.title} hint={t.search.open} />
-          {snap && <Row to="/datenpflege" icon={<Wand2 size={19} />} label={t.dataCare.title} hint={hygieneIssues(snap).length ? t.dataCare.rowCount(hygieneIssues(snap).length) : t.dataCare.row} />}
-          <Row to="/notfall" icon={<Siren size={19} />} label={t.emergency.title} hint={t.emergency.eyebrow} />
+          <Row to="/todos" icon={<ListTodo size={19} />} label={t.todos.title} hint={snap?.todos?.length ? t.todos.hint((snap.todos ?? []).filter((x) => !x.done).length, 0) : t.todos.quickHint} />
           <Row to="/packliste" icon={<Luggage size={19} />} label={t.packing.title} hint={items.length ? t.packing.progress(items.filter((i) => i.packed).length, items.length) : undefined} />
+        </ul>
+        <SectionTitle>{t.more.groupOnTheWay}</SectionTitle>
+        <ul className="overflow-hidden rounded-[1.5rem] border border-line bg-surface">
+          <Row to="/notfall" icon={<Siren size={19} />} label={t.emergency.title} hint={t.emergency.eyebrow} />
+          {showTripEnd && <Row onClick={() => setEndOpen(true)} icon={<Star size={19} />} label={t.more.tripEnd} hint={t.more.tripEndHint} />}
+        </ul>
+        <SectionTitle>{t.more.groupCare}</SectionTitle>
+        <ul className="overflow-hidden rounded-[1.5rem] border border-line bg-surface">
+          {snap && <Row to="/datenpflege" icon={<Wand2 size={19} />} label={t.dataCare.title} hint={hygieneIssues(snap).length ? t.dataCare.rowCount(hygieneIssues(snap).length) : t.dataCare.row} />}
+          {isOwner && <Row to="/app-feedback" icon={<MessageSquareHeart size={19} />} label={t.feedback.appTitle} hint={t.feedback.appRowHint} />}
         </ul>
         </>
         )}
@@ -107,28 +100,15 @@ export default function MorePage() {
           <Row onClick={() => setNewsOpen(true)} icon={<Sparkles size={19} />} label={t.whatsNew.moreRow} hint={t.whatsNew.moreHint} />
         </ul>
 
-        <SectionTitle>{t.more.demo}</SectionTitle>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" icon={<FlaskConical size={16} />} loading={busy} disabled={!online} onClick={() => void loadDemo()}>
-            {t.more.loadDemo}
-          </Button>
-          {hasDemo && (
+        {/* Only while a demo trip exists: remove it again. */}
+        {hasDemo && (
+          <>
+            <SectionTitle>{t.more.demo}</SectionTitle>
             <Button variant="danger" icon={<Trash2 size={16} />} disabled={!online} onClick={() => setConfirmDemo(true)}>
               {t.more.deleteDemo}
             </Button>
-          )}
-        </div>
-
-        <SectionTitle>{t.more.plannedFeatures}</SectionTitle>
-        <ul className="flex flex-wrap gap-2">
-          {t.more.plannedList.map((x) => (
-            <li key={x}>
-              <Badge tone="neutral" icon={<Sparkles size={12} />}>
-                {x} · {t.more.planned}
-              </Badge>
-            </li>
-          ))}
-        </ul>
+          </>
+        )}
 
         <a href="/api/v1/auth/export" className="mt-8 inline-flex items-center gap-2 text-[14px] font-semibold text-accent">
           <Download size={16} /> {t.settings.exportAll}

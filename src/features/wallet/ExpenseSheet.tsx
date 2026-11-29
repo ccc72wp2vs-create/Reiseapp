@@ -12,7 +12,7 @@ import type { ExpenseDto } from '../../../shared/types';
 import { useTrip } from '../../components/AppShell';
 import { MoneyField } from '../../components/inputs';
 import { toast } from '../../components/toast';
-import { Badge, Button, ConfirmDialog, Field, Input, Segmented, SelectField, Sheet, TextAreaField, TextField, Toggle, cx } from '../../components/ui';
+import { Badge, Button, Field, Input, Segmented, SelectField, Sheet, TextAreaField, TextField, Toggle, cx } from '../../components/ui';
 import { t } from '../../i18n';
 import { errorMessage, http } from '../../lib/api';
 import { formatDate, formatRate, money } from '../../lib/format';
@@ -119,7 +119,17 @@ export default function ExpenseSheet({
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  // Deleting needs no extra question – the toast offers "Widerrufen".
+  async function remove() {
+    if (!expense) return;
+    try {
+      await tripStore.mutate(() => http.del(`/trips/${trip.id}/expenses/${expense.id}?version=${expense.version}`));
+      deletedExpense(trip.id, expense);
+      onClose();
+    } catch (e) {
+      toast.error(e);
+    }
+  }
   // Same cost already planned as a booking? Offer to link instead of counting twice.
   const [linkTo, setLinkTo] = useState<string | null>(null);
   const [noLink, setNoLink] = useState<string[]>([]);
@@ -268,7 +278,7 @@ export default function ExpenseSheet({
         return res;
       });
       if (expense && saved?.expense) changedExpense(trip.id, expense, saved.expense.version);
-      else toast(linkTo ? 'Gespeichert und mit der Buchung verknüpft – zählt nur einmal' : t.success.saved);
+      else toast(linkTo ? t.wallet.savedLinked : t.success.saved);
       onClose();
     } catch (err) {
       setError(errorMessage(err));
@@ -310,26 +320,26 @@ export default function ExpenseSheet({
             <div className={cx('rounded-[1.25rem] border p-4', linkTo ? 'border-accent/40 bg-accent-soft' : 'border-warn/35 bg-warn-soft')}>
               <p className="flex items-start gap-2 text-[14px] font-semibold leading-snug">
                 <Link2 size={17} className={cx('mt-0.5 shrink-0', linkTo ? 'text-accent' : 'text-warn')} />
-                Gehört das zur Buchung „{bookingMatch.item.title}“?
+                {t.wallet.matchQuestion(bookingMatch.item.title)}
               </p>
               <p className="mt-1 pl-[25px] text-[13px] text-text-2">
                 {[
                   bookingMatch.item.startDate ? formatDate(bookingMatch.item.startDate) : null,
                   bookingMatch.item.priceMinor != null && bookingMatch.item.currency
-                    ? `${bookingMatch.item.costKind === 'actual' ? '' : 'geschätzt '}${money(bookingMatch.item.priceMinor, bookingMatch.item.currency)}`
+                    ? `${bookingMatch.item.costKind === 'actual' ? '' : `${t.wallet.matchEstimated} `}${money(bookingMatch.item.priceMinor, bookingMatch.item.currency)}`
                     : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                {linkTo ? ' – wird verknüpft: Der Betrag zählt nur einmal, die Buchung gilt als bezahlt.' : ' – sonst zählt der Betrag doppelt.'}
+                {linkTo ? t.wallet.matchLinking : t.wallet.matchDouble}
               </p>
               <div className="mt-3 flex gap-2 pl-[25px]">
                 <Button size="sm" variant={linkTo ? 'primary' : 'secondary'} onClick={() => setLinkTo(linkTo ? null : bookingMatch.item.id)}>
-                  {linkTo ? 'Wird verknüpft ✓' : 'Ja, verknüpfen'}
+                  {linkTo ? t.wallet.matchLinked : t.wallet.matchLink}
                 </Button>
                 {!linkTo && (
                   <Button size="sm" variant="ghost" onClick={() => setNoLink((l) => [...l, bookingMatch.item.id])}>
-                    Nein, eigene Ausgabe
+                    {t.wallet.matchOwn}
                   </Button>
                 )}
               </div>
@@ -600,26 +610,13 @@ export default function ExpenseSheet({
           )}
           {expense && (
             <div className="border-t border-line pt-4">
-              <Button variant="danger" size="sm" icon={<Trash2 size={16} />} disabled={!online} onClick={() => setConfirm(true)}>
+              <Button variant="danger" size="sm" icon={<Trash2 size={16} />} disabled={!online} onClick={() => void remove()}>
                 {t.common.delete}
               </Button>
             </div>
           )}
         </form>
       </Sheet>
-      {expense && (
-        <ConfirmDialog
-          open={confirm}
-          onClose={() => setConfirm(false)}
-          title={t.common.delete}
-          message={t.wallet.deleteConfirm(expense.title)}
-          onConfirm={async () => {
-            await tripStore.mutate(() => http.del(`/trips/${trip.id}/expenses/${expense.id}?version=${expense.version}`));
-            deletedExpense(trip.id, expense);
-            onClose();
-          }}
-        />
-      )}
     </>
   );
 }
