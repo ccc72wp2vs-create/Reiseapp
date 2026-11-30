@@ -1,4 +1,5 @@
-import { CalendarDays, CheckCircle2, Compass, MapPin, Plane, Route as RouteIcon, Share2, Star, ThumbsUp, Wallet } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Compass, MapPin, Plane, Receipt, Route as RouteIcon, Share2, Star, ThumbsUp, Wallet } from 'lucide-react';
+import { Link } from 'react-router';
 import { useMemo, type ReactNode } from 'react';
 import { buildRecap } from '../../../shared/recap';
 import { buildReport } from '../../../shared/report';
@@ -197,10 +198,15 @@ function Recap({ snap }: { snap: TripSnapshot }) {
 
         <FeedbackResults snap={snap} userId={user?.id ?? null} />
 
-        <div className="mt-6">
+        <div className="mt-6 space-y-2 pb-nav">
           <Button block icon={<Share2 size={18} />} onClick={() => void share()}>
             {t.recap.share}
           </Button>
+          {r.finished && (
+            <Link to="/abrechnung" className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-line bg-surface text-[15px] font-semibold">
+              <Receipt size={18} /> {t.report.title}
+            </Link>
+          )}
         </div>
       </div>
     </div>

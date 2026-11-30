@@ -22,6 +22,12 @@ function serviceWorker(): Plugin {
     '/icons/icon-512.png',
     '/icons/apple-touch-icon.png',
     '/icons/favicon.svg',
+    // Home without a trip: world map and inspiration photos also work offline.
+    '/world-110m.json',
+    ...readdirSync(new URL('./public/inspiration', import.meta.url))
+      .filter((f) => f.endsWith('.webp'))
+      .sort()
+      .map((f) => `/inspiration/${f}`),
   ];
   return {
     name: 'travio-service-worker',

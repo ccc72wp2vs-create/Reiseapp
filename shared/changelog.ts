@@ -20,6 +20,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.31.0',
+    date: '2026-11-30',
+    items: [
+      { icon: 'sparkles', title: 'Neue Startseite zwischen den Reisen', text: 'Ruhiger Kopfbereich mit deinen Reisezahlen, Reiseinspiration mit Fotos, deine Reisewelt auf der Weltkarte und vergangene Reisen als Bildkarten.', to: '/' },
+    ],
+  },
+  {
     version: '2.29.0',
     date: '2026-11-29',
     items: [

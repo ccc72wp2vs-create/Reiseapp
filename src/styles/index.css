@@ -427,3 +427,81 @@ input[type='time']::-webkit-date-and-time-value {
 .animate-page {
   animation: page-in 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
 }
+
+/* ------------------------------------------------------------------------
+   Home without a current trip ("Bereit für dein nächstes Abenteuer?").
+   Own, calm palette – light: #F3F6F8 / white cards / navy text; dark: navy.
+   ------------------------------------------------------------------------ */
+.home2 {
+  --h-bg: #f3f6f8;
+  --h-card: #ffffff;
+  --h-ink: #142d43;
+  --h-ink-2: #64788b;
+  --h-accent: #83b5c9;
+  --h-accent-ink: #2f6f8a;
+  --h-soft: #d7e8ef;
+  --h-line: rgb(20 45 67 / 0.08);
+  --h-land: #e3eaef;
+  --h-land-line: #f3f6f8;
+  --h-visited: #83b5c9;
+  --h-shadow: 0 1px 2px rgb(20 45 67 / 0.04), 0 8px 24px -16px rgb(20 45 67 / 0.18);
+  background: var(--h-bg);
+  color: var(--h-ink);
+  min-height: 100dvh;
+}
+:root:not([data-theme='light']) .home2 {
+  --h-bg: #0e1d2d;
+  --h-card: #152a3f;
+  --h-ink: #eef4f8;
+  --h-ink-2: #9db0c0;
+  --h-accent: #83b5c9;
+  --h-accent-ink: #a9d0df;
+  --h-soft: rgb(131 181 201 / 0.13);
+  --h-line: rgb(255 255 255 / 0.07);
+  --h-land: #23394f;
+  --h-land-line: #152a3f;
+  --h-visited: #83b5c9;
+  --h-shadow: none;
+}
+.home2-card {
+  background: var(--h-card);
+  border-radius: 20px;
+  box-shadow: var(--h-shadow);
+}
+.home2-press {
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.home2-press:active {
+  transform: scale(0.98);
+}
+.home2-carousel {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: max(env(safe-area-inset-left), 1rem);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.home2-carousel::-webkit-scrollbar {
+  display: none;
+}
+.home2-carousel > * {
+  scroll-snap-align: start;
+}
+/* No visible page scrollbar on this screen (scrolling stays possible). */
+html.no-scrollbar {
+  scrollbar-width: none;
+}
+html.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tab bar without a current trip: nearly solid, only a light blur. */
+.nav-calm {
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+:root[data-theme='light'] .nav-calm {
+  background: rgb(255 255 255 / 0.96);
+}

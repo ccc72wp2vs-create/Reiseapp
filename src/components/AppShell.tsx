@@ -33,13 +33,11 @@ function NewTripPlus() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        aria-label={t.nav.newTrip}
-        onClick={() => setOpen(true)}
-        className="mx-auto -mt-5 grid h-14 w-14 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_10px_24px_-8px_var(--accent)] ring-[5px] ring-bg transition active:scale-95"
-      >
-        <Plus size={28} strokeWidth={2.4} />
+      {/* 46 px visual (≈18 % smaller than the trip "+"), 56 px touch area. */}
+      <button type="button" aria-label={t.nav.newTrip} onClick={() => setOpen(true)} className="group mx-auto -mt-4 grid h-14 w-14 place-items-center rounded-full">
+        <span className="grid h-[46px] w-[46px] place-items-center rounded-full bg-accent text-accent-ink shadow-[0_6px_16px_-8px_var(--accent)] ring-[3px] ring-bg transition group-active:scale-95">
+          <Plus size={23} strokeWidth={2.4} />
+        </span>
       </button>
       <Suspense fallback={null}>{open && <NewTripChooser onClose={() => setOpen(false)} />}</Suspense>
     </>
@@ -174,7 +172,7 @@ function BottomNav() {
   const noTrip = !!trips && !tripId;
   const items = noTrip ? NAV_NO_TRIP : NAV;
   return (
-    <nav aria-label={t.nav.main} className="glass fixed inset-x-0 bottom-0 z-40 border-t border-line">
+    <nav aria-label={t.nav.main} className={cx('fixed inset-x-0 bottom-0 z-40 border-t border-line', noTrip ? 'nav-calm' : 'glass')}>
       <ul className="mx-auto flex max-w-3xl items-stretch justify-around px-2 pt-1.5" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0.5rem)' }}>
         {items.map(({ to, label, icon: Icon, end }) =>
           to === '+' ? (

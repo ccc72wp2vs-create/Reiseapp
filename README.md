@@ -351,6 +351,34 @@ Der Feed enthält die eigenen Reisen (keine Pläne/Demo), Buchungen und
 Aktivitäten, an denen man teilnimmt – ohne Preise und Buchungsnummern.
 „Neu verbinden“ ersetzt den Link, „Abo beenden“ löscht ihn.
 
+## Startseite ohne aktuelle Reise
+
+Gilt nur, wenn keine laufende oder bevorstehende Reise geöffnet ist
+(`HomePage` → `NoTripHome`); die Startseiten vor und während einer Reise sind
+unverändert. Aufbau: Kopf mit Begrüßung und Reisezahlen → Neue Reise planen /
+Gemeinsam abstimmen (inkl. laufender Pläne) → Reiseinspiration → Deine
+Reisewelt → Vergangene Reisen. Bausteine in `src/features/dashboard/home2/`.
+
+- **Weltkarte:** `public/world-110m.json`, erzeugt aus Natural Earth 1:110m
+  (gemeinfrei) über `world-atlas` 2.0.2 (ISC) und ISO-Codes aus
+  `i18n-iso-countries` (MIT) – nur zum Erzeugen genutzt, keine
+  Laufzeit-Abhängigkeit. Equal-Earth-Projektion in `shared/worldmap.ts`
+  (identisch zum Generator), Antarktis weggelassen. Sehr kleine Staaten fehlen
+  in dieser Auflösung; ihre Stationen erscheinen trotzdem als Punkte.
+- **Reiseinspiration:** Fotos von Wikimedia Commons, auf 640×800 px (4:5)
+  zugeschnitten und als WebP unter `public/inspiration/` abgelegt.
+  Personalisierung nur mit echten Daten: bereiste Länder rücken ans Ende und
+  sind markiert.
+
+### Bildnachweis
+
+- Spanien: „Fishing boats, morning, Beach, Rincon de la Victoria, Andalusia, Spain.jpg“ – Jebulon, CC0 (http://creativecommons.org/publicdomain/zero/1.0/deed.en), https://commons.wikimedia.org/wiki/File:Fishing_boats,_morning,_Beach,_Rincon_de_la_Victoria,_Andalusia,_Spain.jpg
+- Italien: „Canal Grande Chiesa della Salute e Dogana dal ponte dell Accademia.jpg“ – Wolfgang Moroder, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), https://commons.wikimedia.org/wiki/File:Canal_Grande_Chiesa_della_Salute_e_Dogana_dal_ponte_dell_Accademia.jpg
+- Griechenland: „Navagio, Zante 02.jpg“ – Wilnel José Verdú Guerrero, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), https://commons.wikimedia.org/wiki/File:Navagio,_Zante_02.jpg
+- Portugal: „Rabelos en el río Duero, Vila Nova de Gaia, Portugal, 2012-05-09, DD 14.JPG“ – Diego Delso, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), https://commons.wikimedia.org/wiki/File:Rabelos_en_el_r%C3%ADo_Duero,_Vila_Nova_de_Gaia,_Portugal,_2012-05-09,_DD_14.JPG
+- Japan: „View towards Mount Fuji from Arakurayama Sengen Park in Fujiyoshida, Yamanashi, Japan, 2024 May - 2.jpg“ – Ximonic (Simo Räsänen), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), https://commons.wikimedia.org/wiki/File:View_towards_Mount_Fuji_from_Arakurayama_Sengen_Park_in_Fujiyoshida,_Yamanashi,_Japan,_2024_May_-_2.jpg
+- Thailand: „Templo Phra Si Sanphet, Ayutthaya, Tailandia, 2013-08-23, DD 17.jpg“ – Diego Delso, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), https://commons.wikimedia.org/wiki/File:Templo_Phra_Si_Sanphet,_Ayutthaya,_Tailandia,_2013-08-23,_DD_17.jpg
+
 ## Erweiterungspunkte
 
 - **Wechselkurse:** `fx_source = 'provider'` ist im Datenmodell und UI vorgesehen; ein Anbieter wird serverseitig ergänzt (aktuell bewusst abgelehnt, solange keiner konfiguriert ist).

@@ -707,15 +707,37 @@ test('plan together: chooser, plan with ideas and dates, then turn it into a tri
   await expect(page.getByRole('button', { name: new RegExp(`Lissabon-Reise ${info.project.name}`) })).toBeVisible();
 });
 
-test('no current trip: personal home with ideas and archive cards, nav Start · Reisen · + · Kasse · Mehr', async ({ page }) => {
+test('no current trip: header with stats, plan/vote, inspiration, travel world, past trips; nav Start · Reisen · + · Kasse · Mehr', async ({ page }) => {
   const h = { 'x-travio-csrf': '1' };
   const trips = (await (await page.request.get('/api/v1/trips')).json()).trips as { id: string; name: string }[];
   for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: true }, headers: h });
   try {
     await page.reload();
-    await expect(page.getByText('Zeit fürs nächste Abenteuer?')).toBeVisible();
-    await expect(page.getByText(/\d+ Reisen? · \d+ Reisetage/)).toBeVisible();
-    await expect(page.getByText('Nochmal nach Thailand?')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bereit für dein nächstes Abenteuer?' })).toBeVisible();
+    await expect(page.getByText(/^Guten (Morgen|Tag|Abend)/)).toBeVisible();
+    for (const label of ['Reisetage', 'Stationen', 'Kilometer']) await expect(page.getByRole('term').filter({ hasText: label })).toHaveCount(1);
+    // the old memory quote and the old ideas card are gone
+    await expect(page.getByText('Ideen für die nächste Reise')).toHaveCount(0);
+    // inspiration: Thailand was visited → marked and at the end; tap Spanien → wizard with Spanien
+    await expect(page.getByRole('button', { name: /^Spanien – / })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Thailand – / }).getByText('Schon bereist')).toHaveCount(1);
+    await page.getByRole('button', { name: /^Spanien – / }).click();
+    await expect(page.getByRole('heading', { name: 'Wann?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Zurück' }).click();
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    // travel world: Thailand highlighted, tap opens its trips
+    await expect(page.getByRole('img', { name: 'Deine Reisewelt' })).toBeVisible();
+    await page.getByRole('button', { name: /Entdecke deine bisherigen Reiseziele/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Deine Reisewelt' }).getByRole('button', { name: /Thailand 2026/ })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Deine Reisewelt' }).getByRole('button', { name: 'Schließen' }).click();
+    // primary + secondary action
+    await page.getByRole('button', { name: /^Neue Reise planen/ }).click();
+    await expect(page.getByRole('heading', { name: 'Wohin geht die Reise?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await page.getByRole('button', { name: /^Gemeinsam eine Reise abstimmen/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Gemeinsam planen' })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Gemeinsam planen' }).getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(page.getByRole('heading', { name: 'Vergangene Reisen' })).toBeVisible();
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
     await expect(nav.getByRole('link', { name: 'Reisen' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Plan' })).toHaveCount(0);
@@ -730,7 +752,7 @@ test('no current trip: personal home with ideas and archive cards, nav Start · 
     await expect(page.getByRole('button', { name: /Thailand 2026/ }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Meine Ausgaben als PDF' })).toBeVisible();
     await nav.getByRole('link', { name: 'Start' }).click();
-    await page.getByRole('button', { name: /^Thailand 2026/ }).first().click();
+    await page.getByRole('button', { name: 'Thailand 2026 öffnen' }).click();
     await expect(page).toHaveURL(/rueckblick/);
   } finally {
     for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: false }, headers: h });
@@ -743,14 +765,14 @@ test('Mehr without an open trip: no trip rows, no duplicates; trip pages show a 
   for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: true }, headers: h });
   try {
     await page.reload();
-    await page.getByText('Zeit fürs nächste Abenteuer?').waitFor();
+    await page.getByRole('heading', { name: 'Bereit für dein nächstes Abenteuer?' }).waitFor();
     await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Mehr' }).click();
     await expect(page.getByRole('link', { name: /Einstellungen/ })).toBeVisible();
     for (const n of ['Meine Reisen', 'Buchungen', 'Packliste', 'Reiseroute', 'To-dos']) await expect(page.getByRole('link', { name: new RegExp(`^${n}`) })).toHaveCount(0);
     await page.goto('/buchungen');
     await expect(page.getByText('Keine Reise geöffnet')).toBeVisible();
     await page.getByRole('link', { name: 'Zur Startseite' }).click();
-    await expect(page.getByText('Zeit fürs nächste Abenteuer?')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bereit für dein nächstes Abenteuer?' })).toBeVisible();
   } finally {
     for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: false }, headers: h });
   }
@@ -762,12 +784,12 @@ test('archived trip opened from the archive: a bar leads back out', async ({ pag
   for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: true }, headers: h });
   try {
     await page.reload();
-    await page.getByText('Zeit fürs nächste Abenteuer?').waitFor();
-    await page.getByRole('button', { name: /Rückblick ansehen/ }).first().click();
+    await page.getByRole('heading', { name: 'Bereit für dein nächstes Abenteuer?' }).waitFor();
+    await page.getByRole('button', { name: 'Thailand 2026 öffnen' }).click();
     const bar = page.getByText('Archivierte Reise', { exact: true });
     await expect(bar).toBeVisible();
     await page.getByRole('button', { name: 'Schließen' }).click();
-    await expect(page.getByText('Zeit fürs nächste Abenteuer?')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bereit für dein nächstes Abenteuer?' })).toBeVisible();
     await expect(bar).toHaveCount(0);
   } finally {
     for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: false }, headers: h });
@@ -802,7 +824,7 @@ test('Reisen without a current trip: one "+", honest text, date status, bring ba
   for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: true }, headers: h });
   try {
     await page.reload();
-    await page.getByText('Zeit fürs nächste Abenteuer?').waitFor();
+    await page.getByRole('heading', { name: 'Bereit für dein nächstes Abenteuer?' }).waitFor();
     await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Reisen' }).click();
     await expect(page.getByText(/Gerade keine aktuelle Reise/)).toBeVisible();
     await expect(page.getByRole('main').getByRole('button', { name: 'Neue Reise' })).toHaveCount(0);
