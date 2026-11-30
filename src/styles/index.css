@@ -517,3 +517,17 @@ html.no-scrollbar::-webkit-scrollbar {
   height: calc(max(env(safe-area-inset-top), 3px) + var(--edge) * 0.5);
   transition: none;
 }
+/* iOS (installed, iOS 26) picks the status bar text colour and the tint of its
+   own top-edge blur from the page's colour scheme and canvas – on this navy
+   home that must be "dark" even in the light theme. Content and dialogs keep
+   the light scheme for their controls. */
+:root.home-navy {
+  color-scheme: dark;
+}
+:root.home-navy body {
+  background: #1d4060;
+}
+:root[data-theme='light'].home-navy .home2,
+:root[data-theme='light'].home-navy [role='dialog'] {
+  color-scheme: light;
+}
