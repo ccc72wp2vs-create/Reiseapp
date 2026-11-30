@@ -531,3 +531,8 @@ html.no-scrollbar::-webkit-scrollbar {
 :root[data-theme='light'].home-navy [role='dialog'] {
   color-scheme: light;
 }
+/* The navy home brings its own bottom padding – no second strip below it
+   (it would show the navy canvas between the content and the tab bar). */
+:root.home-navy main.pb-nav {
+  padding-bottom: 0;
+}
