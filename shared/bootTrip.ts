@@ -20,7 +20,12 @@ export function pickDefaultTrip(trips: TripSummaryDto[]): string | null {
  * (then the default among the others, or none), or it is over and another
  * trip is running or coming up (then that one).
  */
-export function bootTrip(trips: TripSummaryDto[], selected: string | null): string | null {
+export function bootTrip(trips: TripSummaryDto[], selected: string | null, overview = false): string | null {
+  // "Übersicht" chosen on purpose: stay there – unless a trip is running today.
+  if (overview) {
+    const today = todayIn('Europe/Berlin');
+    return trips.find((x) => !x.archivedAt && !x.isDemo && x.startDate <= today && today <= x.endDate)?.id ?? null;
+  }
   const sel = selected ? trips.find((x) => x.id === selected) : undefined;
   if (!sel || sel.archivedAt) return pickDefaultTrip(trips);
   const today = todayIn('Europe/Berlin');

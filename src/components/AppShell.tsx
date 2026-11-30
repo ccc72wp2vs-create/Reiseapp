@@ -6,7 +6,7 @@ import { ROLE_RANK } from '../../shared/constants';
 import type { TripSnapshot } from '../../shared/types';
 import { t } from '../i18n';
 import { useAuth } from '../lib/auth';
-import { getSelectedTripId, tripsList, tripStore, useTrips, useTripState } from '../lib/store';
+import { getSelectedTripId, overviewChosen, tripsList, tripStore, useTrips, useTripState } from '../lib/store';
 import { SyncIndicator } from './SyncStatus';
 import { QuickAddButton } from './QuickAdd';
 import { WhatsNewOnUpdate } from './WhatsNew';
@@ -59,18 +59,18 @@ export function AppShell() {
       // snapshot shows instantly), refresh the list in the background.
       const cached = await tripsList.cached();
       if (cached?.length) {
-        const id = bootTrip(cached, getSelectedTripId());
+        const id = bootTrip(cached, getSelectedTripId(), overviewChosen());
         const opening = tripStore.select(id);
         setBooted(true);
         const list = await tripsList.load();
         await opening;
         // Only correct the choice if the user has not switched meanwhile.
-        const fresh = bootTrip(list, id);
+        const fresh = bootTrip(list, id, overviewChosen());
         if (tripStore.get().tripId === id && fresh !== id) await tripStore.select(fresh);
         return;
       }
       const list = await tripsList.load();
-      await tripStore.select(bootTrip(list, getSelectedTripId()));
+      await tripStore.select(bootTrip(list, getSelectedTripId(), overviewChosen()));
       setBooted(true);
     })();
   }, []);
@@ -80,7 +80,7 @@ export function AppShell() {
     if (!booted || !trips) return;
     const cur = tripStore.get().tripId;
     if (cur && !trips.some((x) => x.id === cur)) void tripStore.select(pickDefaultTrip(trips));
-    if (!cur && trips.length) void tripStore.select(pickDefaultTrip(trips));
+    if (!cur && trips.length && !overviewChosen()) void tripStore.select(pickDefaultTrip(trips));
   }, [trips, booted]);
 
   useEffect(() => {
@@ -157,7 +157,7 @@ function ArchivedTripBar() {
         onClick={() => {
           // Navigate first: once the trip is closed this bar unmounts and could not navigate any more.
           navigate('/');
-          void tripStore.select(null);
+          void tripStore.showOverview();
         }}
         className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent"
       >

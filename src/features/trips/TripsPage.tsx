@@ -1,4 +1,4 @@
-import { ArchiveRestore, Check, Download, Plus } from 'lucide-react';
+import { ArchiveRestore, Check, ChevronRight, Download, Home, Plus } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { TripSummaryDto } from '../../../shared/types';
@@ -121,6 +121,31 @@ export default function TripsPage() {
           </div>
         ) : (
           <>
+            {/* The home without a trip as its own choice – like picking a trip. */}
+            <button
+              type="button"
+              onClick={() => {
+                navigate('/');
+                if (tripId) void tripStore.showOverview();
+              }}
+              className="mb-5 flex w-full items-center gap-3.5 rounded-[1.25rem] p-4 text-left text-white shadow-card transition active:scale-[0.99]"
+              style={{ background: 'linear-gradient(165deg, #1d4060 0%, #142d43 60%, #0f2335 100%)' }}
+            >
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white/12">
+                <Home size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-semibold">{t.trips.overviewCard}</span>
+                <span className="block truncate text-[13px] text-white/70">{t.trips.overviewHint}</span>
+              </span>
+              {tripId ? (
+                <ChevronRight size={18} className="shrink-0 text-white/60" />
+              ) : (
+                <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-accent px-3 text-[12px] font-bold text-accent-ink">
+                  <Check size={14} /> {t.trips.overviewCurrent}
+                </span>
+              )}
+            </button>
             <PlanCards className="mb-6" />
             {active.length === 0 && <p className="text-text-2">{archived.length ? t.trips.noCurrent : t.trips.empty}</p>}
             <ul className={cx('grid gap-4 sm:grid-cols-2')}>{active.map(card)}</ul>

@@ -41,7 +41,7 @@ import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Sheet, Skele
 import { t } from '../../i18n';
 import { http } from '../../lib/api';
 import { formatDate, formatDateShort, formatLongDate, formatTime, money } from '../../lib/format';
-import { tripsList, tripStore, useOnline, useTrips } from '../../lib/store';
+import { overviewChosen, tripsList, tripStore, useOnline, useTrips } from '../../lib/store';
 import { CurrencyConverter } from '../../components/CurrencyConverter';
 import { Collapsible } from '../../components/Collapsible';
 import { refreshRatesOnce } from '../../lib/rates';
@@ -89,9 +89,11 @@ export function HomePage() {
   const { state, snap } = useTrip();
   const { trips } = useTrips();
 
-  if (trips && !state.tripId && !trips.some((x) => !x.archivedAt)) {
-    const archived = trips.filter((x) => x.archivedAt && !x.isDemo);
-    return archived.length ? <NoTripHome archived={archived} /> : <NoTrip />;
+  // No trip open: everything archived, or "Übersicht" chosen on purpose.
+  if (trips && !state.tripId && (!trips.some((x) => !x.archivedAt) || overviewChosen())) {
+    const today = todayIn('Europe/Berlin');
+    const past = trips.filter((x) => !x.isDemo && (x.archivedAt || x.endDate < today));
+    return trips.some((x) => !x.isDemo) ? <NoTripHome archived={past} /> : <NoTrip />;
   }
   if (state.status === 'error' && !snap) {
     return (

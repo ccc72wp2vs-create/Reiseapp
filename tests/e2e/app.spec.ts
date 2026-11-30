@@ -796,6 +796,25 @@ test('archived trip opened from the archive: a bar leads back out', async ({ pag
   }
 });
 
+test('Meine Reisen: "Übersicht" closes the trip and stays after a restart', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-30T10:00:00Z'));
+  await page.reload();
+  await page.goto('/reisen');
+  await page.getByRole('button', { name: /Thailand 2026/ }).first().click();
+  await page.goto('/reisen');
+  await page.getByRole('button', { name: /^Übersicht/ }).click();
+  await expect(page.getByRole('heading', { name: 'Bereit für dein nächstes Abenteuer?' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Bereit für dein nächstes Abenteuer?' })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+  await nav.getByRole('link', { name: 'Reisen' }).click();
+  await expect(page.getByRole('button', { name: /^Übersicht/ }).getByText('Aktuell')).toBeVisible();
+  // picking a trip ends the overview
+  await page.getByRole('button', { name: /Thailand 2026/ }).first().click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Bereit für dein nächstes Abenteuer?' })).toHaveCount(0);
+});
+
 test('Mehr with a trip: three groups, no duplicates; "Reiseende" only in the last days', async ({ page }) => {
   const openThailand = async () => {
     await page.goto('/reisen');

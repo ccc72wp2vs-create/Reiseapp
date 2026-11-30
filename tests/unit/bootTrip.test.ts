@@ -18,4 +18,11 @@ describe('trip on app start', () => {
     expect(bootTrip([trip('th', '2026-11-06', '2026-11-26', { archivedAt: '2026-11-28T15:00:00Z' }), trip('jp', '2027-04-01', '2027-04-15')], 'th')).toBe('jp');
     vi.useRealTimers();
   });
+  it('respects a chosen overview unless a trip runs today', async () => {
+    const { bootTrip } = await import('../../shared/bootTrip');
+    const future = trip('jp', '2027-04-01', '2027-04-15');
+    expect(bootTrip([future], 'jp', true)).toBeNull();
+    const running = trip('now', '2000-01-01', '2999-12-31');
+    expect(bootTrip([future, running], null, true)).toBe('now');
+  });
 });

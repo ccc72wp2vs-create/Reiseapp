@@ -158,6 +158,27 @@ function rememberTrip(id: string | null) {
   }
 }
 
+/**
+ * "Übersicht" chosen on purpose (Meine Reisen → Übersicht): the home without
+ * a trip stays open – also after a restart – until a trip is picked again.
+ */
+const OVERVIEW_KEY = 'travio.overview';
+export function overviewChosen(): boolean {
+  try {
+    return localStorage.getItem(OVERVIEW_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function rememberOverview(on: boolean) {
+  try {
+    if (on) localStorage.setItem(OVERVIEW_KEY, '1');
+    else localStorage.removeItem(OVERVIEW_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 const store = createStore<TripState>({
   tripId: null,
   server: null,
@@ -443,8 +464,15 @@ let loadSeq = 0;
 export const tripStore = {
   get: store.get,
 
+  /** Close the open trip and stay on the overview (home without a trip). */
+  async showOverview() {
+    rememberOverview(true);
+    await tripStore.select(null);
+  },
+
   async select(tripId: string | null) {
     rememberTrip(tripId);
+    if (tripId) rememberOverview(false);
     if (!tripId) {
       store.set({ tripId: null, server: null, view: null, status: 'idle', error: null });
       return;
