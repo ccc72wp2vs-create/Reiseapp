@@ -6,13 +6,14 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { COUNTRY_LIST, countryByIso } from '../../../shared/countryList';
-import { INSPIRATIONS, inspirationImage, orderInspirations } from '../../../shared/inspiration';
+import { INSPIRATIONS, orderInspirations } from '../../../shared/inspiration';
 import { buildRecap } from '../../../shared/recap';
 import { diffDays, todayIn } from '../../../shared/trip';
 import type { TripSnapshot, TripSummaryDto } from '../../../shared/types';
 import { http } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { setHomeNavy } from '../../lib/theme';
+import { tripImage } from '../../lib/tripImage';
 import { tripStore, useOnline, useTrips } from '../../lib/store';
 import { firstPhotoUrl } from '../photos/PhotoAlbum';
 import ActionCard from './home2/ActionCard';
@@ -84,7 +85,7 @@ export default function NoTripHome({ archived }: { archived: TripSummaryDto[] })
     () =>
       trips.map((trip) => ({
         trip,
-        image: trip.coverImageUrl ?? firstPhotoUrl(snaps[trip.id]) ?? inspirationImage(isoOf(trip.destinationCountry)),
+        image: trip.coverImageUrl ?? firstPhotoUrl(snaps[trip.id]) ?? tripImage(trip),
         days: diffDays(trip.startDate, trip.endDate) + 1,
         stops: trip.destinationCount,
       })),

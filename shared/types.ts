@@ -67,6 +67,8 @@ export interface TripDto extends Versioned {
 export interface TripSummaryDto extends TripDto {
   destinationCount: number;
   travelerCount: number;
+  /** First trip photo (same order as the album) – cover when none is set. */
+  coverPhotoId?: string | null;
 }
 
 export interface MemberDto {

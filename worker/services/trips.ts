@@ -75,7 +75,8 @@ export async function listTripsForUser(db: D1Database, userId: string): Promise<
     .prepare(
       `SELECT t.*, m.role, m.archived_at AS member_archived_at,
          (SELECT COUNT(*) FROM destinations d WHERE d.trip_id = t.id) AS destination_count,
-         (SELECT COUNT(*) FROM travelers tr WHERE tr.trip_id = t.id) AS traveler_count
+         (SELECT COUNT(*) FROM travelers tr WHERE tr.trip_id = t.id) AS traveler_count,
+         (SELECT p.id FROM photos p WHERE p.trip_id = t.id ORDER BY COALESCE(p.date, substr(p.created_at, 1, 10)), p.created_at LIMIT 1) AS cover_photo_id
        FROM trips t JOIN trip_members m ON m.trip_id = t.id
        WHERE m.user_id = ?
        ORDER BY m.archived_at IS NOT NULL, t.start_date`,
@@ -86,6 +87,7 @@ export async function listTripsForUser(db: D1Database, userId: string): Promise<
     ...tripRowToDto(r, r.role as Role),
     destinationCount: r.destination_count as number,
     travelerCount: r.traveler_count as number,
+    coverPhotoId: (r.cover_photo_id as string) ?? null,
   }));
 }
 

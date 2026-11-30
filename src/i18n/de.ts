@@ -264,7 +264,7 @@ export const de = {
     export: 'Reise exportieren (JSON)',
     baseCurrencyLocked: 'Die Hauptwährung ist fest, sobald Ausgaben erfasst sind.',
     empty: 'Noch keine Reisen.',
-    archivedTrips: 'Archivierte Reisen',
+    archivedTrips: 'Vergangene Reisen',
     noCurrent: 'Gerade keine aktuelle Reise – eine neue legst du über das „+“ unten an.',
     phaseAfter: 'Vorbei',
     phaseDuring: 'Unterwegs',

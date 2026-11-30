@@ -12,6 +12,7 @@ import { formatRange } from '../../lib/format';
 import { tripsList, tripStore, useOnline, useTrips, useTripState } from '../../lib/store';
 import { todayIn, tripPhase } from '../../../shared/trip';
 import { PlanCards } from '../nextplan/PlanCards';
+import { tripImage } from '../../lib/tripImage';
 
 const NewTripChooser = lazy(() => import('../nextplan/NewTripChooser'));
 
@@ -67,7 +68,7 @@ export default function TripsPage() {
   const card = (trip: TripSummaryDto) => (
     <li key={trip.id} className="relative">
       <button type="button" onClick={() => void select(trip.id)} className="group relative block w-full overflow-hidden rounded-[1.75rem] text-left shadow-card">
-        <CoverArt name={trip.destinationCountry ?? trip.name} imageUrl={trip.coverImageUrl} className="h-44 w-full transition duration-500 group-active:scale-[1.02]" />
+        <CoverArt name={trip.destinationCountry ?? trip.name} imageUrl={tripImage(trip)} className="h-44 w-full transition duration-500 group-active:scale-[1.02]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#101b33] via-[#101b33]/40 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-5 text-[#f5f9fc]">
           <div className="mb-2 flex flex-wrap gap-1.5">

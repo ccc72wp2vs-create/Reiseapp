@@ -53,6 +53,8 @@ describe('photos and diary', () => {
     expect((await owner.upload(`/trips/${tripId}/photos`, jpeg, 'application/pdf', 'b.pdf')).status).toBe(422);
     const snap = (await viewer.get(`/trips/${tripId}/snapshot`)).body;
     expect(snap.photos).toHaveLength(1);
+    // the trip list knows the first photo (cover for cards)
+    expect((await viewer.get('/trips')).body.trips.find((x: { id: string }) => x.id === tripId).coverPhotoId).toBe(up.body.photo.id);
     const file = await viewer.req('GET', `/trips/${tripId}/photos/${up.body.photo.id}/file`);
     expect(file.headers.get('content-type')).toBe('image/jpeg');
     expect((await owner.patch(`/trips/${tripId}/photos/${up.body.photo.id}`, { caption: 'Sonnenuntergang' })).status).toBe(200);
