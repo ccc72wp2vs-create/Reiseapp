@@ -93,7 +93,8 @@ export default function NoTripHome({ archived }: { archived: TripSummaryDto[] })
 
   const openTrip = async (id: string) => {
     await tripStore.select(id);
-    navigate('/rueckblick');
+    // Closed again meanwhile (e.g. via "Archivierte Reise · Schließen")? Then stay.
+    if (tripStore.get().tripId === id) navigate('/rueckblick');
   };
   const first = (user?.displayName ?? '').split(' ')[0];
 

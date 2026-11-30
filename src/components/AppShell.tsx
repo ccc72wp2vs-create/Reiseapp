@@ -154,9 +154,10 @@ function ArchivedTripBar() {
       <span className="min-w-0 truncate text-[13px] text-text-2">{t.archivedBar.text}</span>
       <button
         type="button"
-        onClick={async () => {
-          await tripStore.select(null);
+        onClick={() => {
+          // Navigate first: once the trip is closed this bar unmounts and could not navigate any more.
           navigate('/');
+          void tripStore.select(null);
         }}
         className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent"
       >
