@@ -505,3 +505,15 @@ html.no-scrollbar::-webkit-scrollbar {
 :root[data-theme='light'] .nav-calm {
   background: rgb(255 255 255 / 0.96);
 }
+
+/* Home without a trip: solid navy behind the iOS status bar – no grey system
+   blur, seamless with the header (#1d4060 at its top), white status text.
+   Only half of the standalone edge zone is covered; the logo sits below it. */
+:root.home-navy {
+  background: #1d4060;
+}
+:root.home-navy .statusbar-backdrop {
+  background: #1d4060;
+  height: calc(max(env(safe-area-inset-top), 3px) + var(--edge) * 0.5);
+  transition: none;
+}

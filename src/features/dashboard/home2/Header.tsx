@@ -27,9 +27,11 @@ export default function Header({ first, stats }: { first: string; stats: HomeSta
   return (
     <header
       className="relative overflow-hidden rounded-b-[28px] px-safe pb-6 text-white"
-      style={{ background: 'linear-gradient(165deg, #1d4060 0%, #142d43 52%, #0f2335 100%)' }}
+      // Flat navy at the very top so the solid status bar strip joins seamlessly.
+      style={{ background: 'linear-gradient(180deg, #1d4060 0, #1d4060 calc(env(safe-area-inset-top) + 3rem), #142d43 72%, #0f2335 100%)' }}
     >
-      <div className="pt-[calc(max(env(safe-area-inset-top),0.75rem)+0.5rem)]">
+      {/* Below the status bar; installed on iPhone a little further, out of the system's edge blur. */}
+      <div className="pt-[calc(max(env(safe-area-inset-top),0.75rem)+0.5rem+var(--edge)*0.5)]">
         <Logo size={26} className="text-white/95 [&>span]:text-[18px]" />
       </div>
       <p className="mt-5 text-[15px] font-medium text-white/75">{greetingFor(new Date().getHours(), first)}</p>

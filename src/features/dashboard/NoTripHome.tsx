@@ -12,6 +12,7 @@ import { diffDays, todayIn } from '../../../shared/trip';
 import type { TripSnapshot, TripSummaryDto } from '../../../shared/types';
 import { http } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { setHomeNavy } from '../../lib/theme';
 import { tripStore, useOnline, useTrips } from '../../lib/store';
 import { firstPhotoUrl } from '../photos/PhotoAlbum';
 import ActionCard from './home2/ActionCard';
@@ -54,10 +55,15 @@ export default function NoTripHome({ archived }: { archived: TripSummaryDto[] })
     };
   }, [trips]);
 
-  // No permanent scrollbar on this screen (scrolling itself stays).
+  // No permanent scrollbar on this screen (scrolling itself stays); the iOS
+  // status bar area is solid navy (no grey system blur over the header).
   useEffect(() => {
     document.documentElement.classList.add('no-scrollbar');
-    return () => document.documentElement.classList.remove('no-scrollbar');
+    setHomeNavy(true);
+    return () => {
+      document.documentElement.classList.remove('no-scrollbar');
+      setHomeNavy(false);
+    };
   }, []);
 
   const stats: HomeStats = useMemo(() => {

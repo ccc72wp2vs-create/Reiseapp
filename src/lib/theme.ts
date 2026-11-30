@@ -28,9 +28,23 @@ export function setStatusBarOverHero(overHero: boolean) {
   syncThemeColor();
 }
 
+/** Navy home without a trip: the status bar area is solid navy, whatever scrolls. */
+export const HOME_NAVY = '#1D4060';
+
+export function setHomeNavy(on: boolean) {
+  document.documentElement.classList.toggle('home-navy', on);
+  syncThemeColor();
+}
+
 function syncThemeColor() {
   const root = document.documentElement;
-  const color = root.dataset.statusbar === 'hero' ? '#101B33' : root.dataset.theme === 'light' ? '#F5F9FC' : '#101B33';
+  const color = root.classList.contains('home-navy')
+    ? HOME_NAVY
+    : root.dataset.statusbar === 'hero'
+      ? '#101B33'
+      : root.dataset.theme === 'light'
+        ? '#F5F9FC'
+        : '#101B33';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 }
 
