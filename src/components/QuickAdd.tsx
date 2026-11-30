@@ -82,9 +82,12 @@ export function QuickAddButton() {
         aria-label={t.quickAdd.open}
         disabled={!canEdit}
         onClick={() => setOpen(true)}
-        className="mx-auto -mt-5 grid h-14 w-14 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_10px_24px_-8px_var(--accent)] ring-[5px] ring-bg transition active:scale-95 disabled:opacity-40"
+        // Same as the "+" without a trip: 46 px visual, 56 px touch area.
+        className="group mx-auto -mt-4 grid h-14 w-14 place-items-center rounded-full disabled:opacity-40"
       >
-        <Plus size={28} strokeWidth={2.4} />
+        <span className="grid h-[46px] w-[46px] place-items-center rounded-full bg-accent text-accent-ink shadow-[0_6px_16px_-8px_var(--accent)] ring-[3px] ring-bg transition group-active:scale-95">
+          <Plus size={23} strokeWidth={2.4} />
+        </span>
       </button>
 
       <Sheet open={open} onClose={() => setOpen(false)} title={t.quickAdd.title}>
