@@ -815,6 +815,41 @@ test('Meine Reisen: "Übersicht" closes the trip and stays after a restart', asy
   await expect(page.getByRole('heading', { name: 'Bereit für dein nächstes Abenteuer?' })).toHaveCount(0);
 });
 
+test('Freunde einladen: personal link, friend creates an account, status and revoke', async ({ page, browser }, info) => {
+  await page.goto('/mehr');
+  await page.getByRole('link', { name: /^Freunde einladen/ }).click();
+  await expect(page.getByRole('heading', { name: 'Freunde einladen' })).toBeVisible();
+  const name = `Max ${info.project.name}`;
+  await page.getByLabel('Für wen?').fill(name);
+  await page.evaluate(() => {
+    // headless: no share sheet – remember the text instead
+    (navigator as unknown as { share: (d: { url: string }) => Promise<void> }).share = async (d) => void ((window as unknown as { __shared: string }).__shared = d.url);
+  });
+  await page.getByRole('button', { name: 'Link erstellen & teilen' }).click();
+  await expect(page.getByText(/^Offen bis/).first()).toBeVisible();
+  const url = await page.evaluate(() => (window as unknown as { __shared: string }).__shared);
+  expect(url).toMatch(/\/einladung\/[A-Za-z0-9_-]+$/);
+
+  // the friend, in a fresh browser without a session
+  const ctx = await browser.newContext();
+  const friend = await ctx.newPage();
+  await friend.goto(url);
+  await expect(friend.getByText(/lädt dich zu TRAVIO ein/)).toBeVisible();
+  await friend.getByLabel('Anzeigename').fill(name);
+  await friend.getByLabel('E-Mail').fill(`max-${info.project.name}-${Date.now()}@example.com`);
+  await friend.getByLabel('Passwort').fill('sehr-geheim-123');
+  await friend.getByRole('button', { name: 'Konto erstellen' }).click();
+  await expect(friend).toHaveURL(/\/$/);
+  await ctx.close();
+
+  await page.reload();
+  await expect(page.getByText(`Angenommen von ${name}`)).toBeVisible();
+  // a second open link can be revoked
+  await page.getByRole('button', { name: 'Link erstellen & teilen' }).click();
+  await page.getByRole('button', { name: 'Zurückziehen' }).first().click();
+  await expect(page.getByText('Zurückgezogen').first()).toBeVisible();
+});
+
 test('Mehr with a trip: three groups, no duplicates; "Reiseende" only in the last days', async ({ page }) => {
   const openThailand = async () => {
     await page.goto('/reisen');

@@ -11,9 +11,10 @@ import { tripsList, tripStore } from '../../lib/store';
 import { AuthLayout } from './AuthLayout';
 
 interface Preview {
-  tripName: string;
+  kind?: 'trip' | 'app';
+  tripName?: string;
   inviterName: string | null;
-  role: 'owner' | 'editor' | 'viewer';
+  role?: 'owner' | 'editor' | 'viewer';
   expiresAt: string;
   valid: boolean;
 }
@@ -40,10 +41,11 @@ export default function InvitePage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await http.post<{ trip: TripDto; user: UserDto }>(`/invitations/${encodeURIComponent(token)}/accept`, user ? {} : { account: form });
+      const res = await http.post<{ trip: TripDto | null; user: UserDto }>(`/invitations/${encodeURIComponent(token)}/accept`, user ? {} : { account: form });
       auth.setUser(res.user);
       await tripsList.load();
-      await tripStore.select(res.trip.id);
+      // App invitation: no trip yet – the home without a trip opens.
+      if (res.trip) await tripStore.select(res.trip.id);
       toast(t.success.created);
       navigate('/', { replace: true });
     } catch (err) {
@@ -66,18 +68,23 @@ export default function InvitePage() {
         <ErrorState message={t.auth.inviteInvalid} />
       ) : (
         <div className="space-y-5">
-          <p className="text-[17px] leading-relaxed">{t.auth.inviteText(preview.inviterName ?? 'Jemand', preview.tripName)}</p>
+          <p className="text-[17px] leading-relaxed">
+            {preview.kind === 'app' ? t.auth.appInviteText(preview.inviterName ?? 'Jemand') : t.auth.inviteText(preview.inviterName ?? 'Jemand', preview.tripName ?? '')}
+          </p>
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-text-3">
-            <Badge tone="accent">
-              {t.auth.inviteRole}: {t.roles[preview.role]}
-            </Badge>
+            {preview.role && (
+              <Badge tone="accent">
+                {t.auth.inviteRole}: {t.roles[preview.role]}
+              </Badge>
+            )}
             <span>bis {formatDateTime(preview.expiresAt)}</span>
           </div>
+          {preview.kind === 'app' && <p className="text-[13px] text-text-3">{t.auth.appInviteHint}</p>}
           {user ? (
             <>
               <p className="text-[14px] text-text-2">{t.auth.inviteLoggedInAs(user.displayName)}</p>
               <Button block size="lg" loading={busy} onClick={() => void accept()}>
-                {t.auth.inviteAccept}
+                {preview.kind === 'app' ? t.auth.appInviteConnect : t.auth.inviteAccept}
               </Button>
             </>
           ) : (
@@ -95,7 +102,7 @@ export default function InvitePage() {
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
               <Button type="submit" block size="lg" loading={busy}>
-                {t.auth.inviteAccept}
+                {preview.kind === 'app' ? t.auth.appInviteAccept : t.auth.inviteAccept}
               </Button>
               <p className="text-center text-[13px] text-text-3">
                 {t.auth.inviteHaveAccount}{' '}

@@ -39,6 +39,7 @@ import {
   TRIP_COLUMNS,
 } from '../services/trips';
 import type { AppContext, AppEnv } from '../types';
+import { invitedFriends, knownUserIds } from '../services/friends';
 
 const trips = new Hono<AppEnv>();
 
@@ -85,6 +86,8 @@ trips.get('/people', async (c) => {
     if (!r.is_plan && !p.trips.includes(r.trip_name)) p.trips.push(r.trip_name);
     map.set(r.user_id, p);
   }
+  // Friends invited to the app (no shared trip yet) belong to the circle, too.
+  for (const f of await invitedFriends(c.env.DB, me)) if (!map.has(f.user_id)) map.set(f.user_id, { userId: f.user_id, displayName: f.display_name, trips: [] });
   return c.json({ people: [...map.values()].sort((a, b) => a.displayName.localeCompare(b.displayName, 'de')) });
 });
 
@@ -108,14 +111,7 @@ trips.post('/plans', async (c) => {
     { isPlan: true },
   );
   // Only people the caller already shares a trip with can be added directly; others get an invite link.
-  const known = new Set(
-    (
-      await db
-        .prepare(`SELECT DISTINCT o.user_id FROM trip_members m JOIN trip_members o ON o.trip_id = m.trip_id WHERE m.user_id = ? AND o.user_id != ?`)
-        .bind(user.id, user.id)
-        .all<{ user_id: string }>()
-    ).results.map((r) => r.user_id),
-  );
+  const known = await knownUserIds(db, user.id);
   const ids = [...new Set(input.userIds)].filter((id) => known.has(id));
   const now = nowIso();
   if (ids.length) {

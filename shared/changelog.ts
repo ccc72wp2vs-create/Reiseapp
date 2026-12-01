@@ -20,6 +20,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.33.0',
+    date: '2026-12-01',
+    items: [
+      { icon: 'plus', title: 'Freunde einladen', text: 'Unter Mehr: persönlicher Einladungslink für TRAVIO (7 Tage, einmalig) oder direkt zu einer Reise oder einem Plan – mit Übersicht, wer angenommen hat.', to: '/freunde' },
+    ],
+  },
+  {
     version: '2.31.0',
     date: '2026-11-30',
     items: [

@@ -558,3 +558,14 @@ export interface CoTravelerDto {
   /** Names of shared trips, newest first. */
   trips: string[];
 }
+
+/** "Freunde einladen": a personal link to create a TRAVIO account. */
+export interface AppInviteDto {
+  id: string;
+  note: string | null;
+  createdAt: string;
+  expiresAt: string;
+  usedAt: string | null;
+  usedByName: string | null;
+  status: 'open' | 'used' | 'expired' | 'revoked';
+}

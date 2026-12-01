@@ -5,6 +5,7 @@ import resources from './api/resources';
 import trips from './api/trips';
 import push from './api/push';
 import calendar from './api/calendar';
+import friends from './api/friends';
 import { ApiError } from './lib/errors';
 import { bodyLimit, csrfProtection, currentUser, parseJson, requestContext, requireUser, sessionLoader } from './middleware/core';
 import { deleteDemoTrips, importSeedTrip } from './services/seed';
@@ -23,6 +24,10 @@ export function createApp() {
 
   // Calendar subscription: the feed itself is fetched without a session (secret link).
   app.route('/calendar', calendar);
+
+  app.use('/app-invites/*', requireUser);
+  app.use('/app-invites', requireUser);
+  app.route('/app-invites', friends);
 
   app.use('/push/*', requireUser);
   app.route('/push', push);

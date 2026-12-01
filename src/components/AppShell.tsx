@@ -103,7 +103,7 @@ export function AppShell() {
 }
 
 /** Pages that work without an open trip; all others need one. */
-const NO_TRIP_PATHS = ['/', '/reisen', '/kasse', '/mehr', '/einstellungen', '/installieren', '/naechste-reise'];
+const NO_TRIP_PATHS = ['/', '/reisen', '/kasse', '/mehr', '/einstellungen', '/installieren', '/naechste-reise', '/freunde'];
 
 /** Instead of an endless skeleton on trip pages when no trip is open. */
 function TripGuard() {

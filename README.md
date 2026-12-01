@@ -379,6 +379,17 @@ Reisewelt → Vergangene Reisen. Bausteine in `src/features/dashboard/home2/`.
 - Japan: „View towards Mount Fuji from Arakurayama Sengen Park in Fujiyoshida, Yamanashi, Japan, 2024 May - 2.jpg“ – Ximonic (Simo Räsänen), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), https://commons.wikimedia.org/wiki/File:View_towards_Mount_Fuji_from_Arakurayama_Sengen_Park_in_Fujiyoshida,_Yamanashi,_Japan,_2024_May_-_2.jpg
 - Thailand: „Templo Phra Si Sanphet, Ayutthaya, Tailandia, 2013-08-23, DD 17.jpg“ – Diego Delso, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), https://commons.wikimedia.org/wiki/File:Templo_Phra_Si_Sanphet,_Ayutthaya,_Tailandia,_2013-08-23,_DD_17.jpg
 
+## Freunde einladen
+
+Mehr → „Freunde einladen“ (`/freunde`). Registrieren kann sich weiterhin
+niemand ohne Einladung. Neu ist die App-Einladung ohne Reise (Tabelle
+`app_invitations`, Migration 0026, nur Hash des Tokens): 7 Tage gültig,
+einmalig, max. 10 offene pro Person, zurückziehbar. Der Link nutzt dieselbe
+Seite `/einladung/<token>` wie Reise-Einladungen. Wer annimmt, sieht keine
+fremden Reisen, gehört aber zum Kreis der einladenden Person (`GET
+/trips/people`, direkt zu Plänen hinzufügbar). Alternativ lädt die Seite über
+den bestehenden Ablauf zu eigenen Reisen und Plänen ein.
+
 ## Erweiterungspunkte
 
 - **Wechselkurse:** `fx_source = 'provider'` ist im Datenmodell und UI vorgesehen; ein Anbieter wird serverseitig ergänzt (aktuell bewusst abgelehnt, solange keiner konfiguriert ist).

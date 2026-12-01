@@ -1,4 +1,4 @@
-import { ChevronRight, CloudOff, Download, ListTodo, Luggage, MessageSquareHeart, Star, Wand2, Map, Settings, Siren, Receipt, Smartphone, Sparkles, Ticket, Trash2, Users } from 'lucide-react';
+import { ChevronRight, CloudOff, Download, ListTodo, Luggage, MessageSquareHeart, Star, Wand2, Map, Settings, Siren, Receipt, Smartphone, Sparkles, Ticket, Trash2, UserPlus, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { WhatsNewSheet } from '../../components/WhatsNew';
@@ -94,6 +94,7 @@ export default function MorePage() {
 
         <SectionTitle>{t.more.app}</SectionTitle>
         <ul className="overflow-hidden rounded-[1.5rem] border border-line bg-surface">
+          <Row to="/freunde" icon={<UserPlus size={19} />} label={t.friends.row} hint={t.friends.rowHint} />
           <Row to="/einstellungen" icon={<Settings size={19} />} label={t.settings.title} hint={`${t.settings.appearance} · ${t.settings.profile} · ${t.more.privacy}`} />
           <Row to="/installieren" icon={<Smartphone size={19} />} label={t.more.install} />
           <Row onClick={() => setOfflineOpen(true)} icon={<CloudOff size={19} />} label={t.more.offline} />

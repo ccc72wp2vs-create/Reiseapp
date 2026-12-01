@@ -198,13 +198,28 @@ async function findInvitation(db: D1Database, token: string) {
 
 export const invitations = new Hono<AppEnv>();
 
+/** "Freunde einladen": account-only invitation (no trip). */
+async function findAppInvitation(db: D1Database, token: string) {
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) return null;
+  return db
+    .prepare(`SELECT a.*, u.display_name AS inviter_name FROM app_invitations a LEFT JOIN users u ON u.id = a.created_by WHERE a.token_hash = ?`)
+    .bind(await sha256Hex(token))
+    .first<Record<string, string | null>>();
+}
+
 invitations.get('/:token', async (c) => {
   await hitRateLimit(c.env.DB, `invite-view:${clientIp(c)}`, 60, 900);
   const inv = await findInvitation(c.env.DB, c.req.param('token'));
-  if (!inv) throw new ApiError('not_found', 'Einladung nicht gefunden');
+  if (!inv) {
+    const app = await findAppInvitation(c.env.DB, c.req.param('token'));
+    if (!app) throw new ApiError('not_found', 'Einladung nicht gefunden');
+    const valid = !app.used_at && !app.revoked_at && (app.expires_at as string) > nowIso();
+    return c.json({ kind: 'app', inviterName: app.inviter_name, expiresAt: app.expires_at, valid, reason: app.used_at ? 'used' : valid ? null : 'expired' });
+  }
   const valid = !inv.used_at && (inv.expires_at as string) > nowIso();
   // Only minimal information is revealed before acceptance.
   return c.json({
+    kind: 'trip',
     tripName: inv.trip_name,
     inviterName: inv.inviter_name,
     role: inv.role,
@@ -218,7 +233,7 @@ invitations.post('/:token/accept', async (c) => {
   await hitRateLimit(c.env.DB, `invite-accept:${clientIp(c)}`, 20, 900);
   const input = await parseJson(c, acceptInviteSchema);
   const inv = await findInvitation(c.env.DB, c.req.param('token'));
-  if (!inv) throw new ApiError('not_found', 'Einladung nicht gefunden');
+  if (!inv) return acceptAppInvitation(c, input);
   const now = nowIso();
   if (inv.used_at) throw new ApiError('conflict', 'Diese Einladung wurde bereits verwendet');
   if ((inv.expires_at as string) <= now) throw new ApiError('conflict', 'Diese Einladung ist abgelaufen');
@@ -297,5 +312,31 @@ invitations.post('/:token/accept', async (c) => {
   const role = (await c.env.DB.prepare('SELECT role FROM trip_members WHERE trip_id = ? AND user_id = ?').bind(tripId, userId).first<{ role: 'owner' }>())!.role;
   return c.json({ trip: await getTripDto(c.env.DB, tripId, role, userId), user: await getUserDto(c.env.DB, userId) });
 });
+
+/** Account-only invitation: create the account (or connect an existing one), single use. */
+async function acceptAppInvitation(c: AppContext, input: { account?: { email: string; displayName: string; password: string } | null }) {
+  const app = await findAppInvitation(c.env.DB, c.req.param('token') ?? '');
+  if (!app) throw new ApiError('not_found', 'Einladung nicht gefunden');
+  const now = nowIso();
+  if (app.used_at) throw new ApiError('conflict', 'Diese Einladung wurde bereits verwendet');
+  if (app.revoked_at || (app.expires_at as string) <= now) throw new ApiError('conflict', 'Diese Einladung ist nicht mehr gültig');
+  let userId = c.get('user')?.id ?? null;
+  let createdAccount = false;
+  if (!userId) {
+    if (!input.account) throw new ApiError('unauthorized', 'Bitte melde dich an oder erstelle ein Konto');
+    userId = await insertUser(c.env.DB, input.account);
+    createdAccount = true;
+  }
+  if (userId === app.created_by) throw new ApiError('validation_failed', 'Das ist deine eigene Einladung – schick den Link an jemand anderen.');
+  const claim = await c.env.DB.prepare('UPDATE app_invitations SET used_at = ?, used_by = ? WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?')
+    .bind(now, userId, app.id, now)
+    .run();
+  if (claim.meta.changes !== 1) {
+    if (createdAccount) await c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
+    throw new ApiError('conflict', 'Diese Einladung ist nicht mehr gültig');
+  }
+  if (createdAccount) await startSession(c, userId);
+  return c.json({ trip: null, user: await getUserDto(c.env.DB, userId) });
+}
 
 export default auth;
