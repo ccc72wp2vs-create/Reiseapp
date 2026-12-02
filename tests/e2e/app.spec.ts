@@ -858,15 +858,21 @@ test('Freunde einladen: personal link, friend creates an account, status and rev
   await expect(page.getByText('Zurückgezogen').first()).toBeVisible();
 });
 
-test('header: Frag TRAVIO in the page header, back arrow on sub pages, nothing floating over the emergency page', async ({ page }) => {
+test('header: Frag TRAVIO floats above the tab bar and hides while scrolling down; back arrow on sub pages', async ({ page }) => {
   await page.goto('/notfall');
   await expect(page.getByRole('heading', { name: 'Notfall', exact: true, level: 1 })).toBeVisible();
-  // the assistant sits in the header row, not floating above the call buttons
+  // one floating assistant button, bottom right above the tab bar
   const ask = page.getByRole('button', { name: 'Frag TRAVIO' });
   await expect(ask).toHaveCount(1);
-  const askBox = await ask.boundingBox();
-  const titleBox = await page.getByRole('heading', { name: 'Notfall', exact: true, level: 1 }).boundingBox();
-  expect(askBox!.y).toBeLessThan(titleBox!.y);
+  const askBox = (await ask.boundingBox())!;
+  const navBox = (await page.getByRole('navigation', { name: 'Hauptnavigation' }).boundingBox())!;
+  expect(askBox.y + askBox.height).toBeLessThanOrEqual(navBox.y);
+  expect(askBox.x).toBeGreaterThan(navBox.width / 2);
+  // scrolling down hides it, scrolling up brings it back
+  await page.mouse.wheel(0, 300);
+  await expect(page.getByRole('button', { name: 'Frag TRAVIO' })).toHaveCount(0);
+  await page.mouse.wheel(0, -200);
+  await expect(ask).toBeVisible();
   // call buttons: number and icon measured against the button's own fill (≥ 4.5:1)
   const lum = (c: string) => {
     const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number).map((v) => {

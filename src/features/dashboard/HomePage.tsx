@@ -60,7 +60,6 @@ import HomewardCard from './HomewardCard';
 import { LowCashHint } from '../wallet/Cash';
 import { activityIncludes } from '../../../shared/trip';
 import { DiaryPrompt } from '../photos/Diary';
-import { AssistantAction } from '../assistant/AssistantButton';
 import { HintStack } from '../../components/HintStack';
 import AfterTrip, { AfterTripHeader, AnniversaryBanner, afterEyebrow } from './AfterTrip';
 import NoTripHome from './NoTripHome';
@@ -296,7 +295,6 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
         />
         <div className="absolute inset-x-0 top-0 z-10 px-safe pt-safe">
           <div className="flex items-center justify-end gap-2 pt-2 text-sand">
-            <AssistantAction tone="hero" />
             <Link to="/suche" aria-label={t.search.open} className="glass grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-text">
               <Search size={17} />
             </Link>

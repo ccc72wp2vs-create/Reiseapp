@@ -1,7 +1,7 @@
 import { Archive, Briefcase, CalendarDays, ChevronLeft, Home, LayoutGrid, Plus, Wallet, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { AssistantAction, AssistantHost } from '../features/assistant/AssistantButton';
+import { AssistantHost } from '../features/assistant/AssistantButton';
 import { ROLE_RANK } from '../../shared/constants';
 import type { TripSnapshot } from '../../shared/types';
 import { t } from '../i18n';
@@ -240,7 +240,7 @@ export function PageHeader({ title, eyebrow, action, children }: { title: string
   };
   return (
     <header className="px-safe pt-safe">
-      {/* utility row: back · eyebrow · Frag TRAVIO */}
+      {/* utility row: back · eyebrow */}
       <div className="flex min-h-10 items-center gap-1 pt-1">
         {sub && (
           <button type="button" onClick={back} aria-label={t.common.back} data-print="hide" className="-ml-2.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-text-2 active:bg-surface-2">
@@ -248,7 +248,6 @@ export function PageHeader({ title, eyebrow, action, children }: { title: string
           </button>
         )}
         <div className="min-w-0 flex-1 truncate text-[13px] font-semibold uppercase tracking-[0.14em] text-text-3">{eyebrow}</div>
-        <AssistantAction />
       </div>
       <div className="flex items-end justify-between gap-3 pt-1">
         <h1 className="min-w-0 font-display text-[32px] font-semibold leading-[1.08]">{title}</h1>
