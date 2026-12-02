@@ -60,29 +60,45 @@ const OVERLAP_PX = 34;
  * shared spot, so every number stays visible and tappable. Exported for tests.
  */
 export function spreadOffsets(points: { x: number; y: number }[], minDist = OVERLAP_PX): [number, number][] {
-  const out: [number, number][] = points.map(() => [0, 0]);
-  const groupOf = points.map(() => -1);
-  const groups: number[][] = [];
-  points.forEach((p, i) => {
-    if (groupOf[i] !== -1) return;
-    const g = [i];
-    groupOf[i] = groups.length;
-    for (let j = i + 1; j < points.length; j++) {
-      if (groupOf[j] !== -1) continue;
-      if (g.some((k) => Math.hypot(points[k].x - points[j].x, points[k].y - points[j].y) < minDist)) {
-        g.push(j);
-        groupOf[j] = groups.length;
-      }
+  const n = points.length;
+  // Groups are merged transitively and again whenever a spread ring would hit
+  // another pin, until no two pins are closer than `minDist`.
+  const parent = points.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const join = (a: number, b: number) => {
+    parent[find(a)] = find(b);
+  };
+  const tooClose = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < minDist - 0.5;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (tooClose(points[i], points[j])) join(i, j);
+
+  let out: [number, number][] = points.map(() => [0, 0]);
+  for (let round = 0; round < n; round++) {
+    const groups = new Map<number, number[]>();
+    points.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]));
+    out = points.map(() => [0, 0]);
+    for (const g of groups.values()) {
+      if (g.length < 2) continue;
+      // Before: each pin moved by a ring offset from its OWN spot, so pins of a
+      // wider group could land on top of each other again (e.g. 1 and 5 in a
+      // zoomed-out recap). Now the group sits on a ring around its centre.
+      const cx = g.reduce((sum, k) => sum + points[k].x, 0) / g.length;
+      const cy = g.reduce((sum, k) => sum + points[k].y, 0) / g.length;
+      const r = Math.max(20, minDist / (2 * Math.sin(Math.PI / g.length)));
+      const order = [...g].sort((a, b) => Math.atan2(points[a].y - cy, points[a].x - cx) - Math.atan2(points[b].y - cy, points[b].x - cx));
+      order.forEach((idx, k) => {
+        const a = -Math.PI / 2 + (2 * Math.PI * k) / g.length;
+        out[idx] = [Math.round(cx + Math.cos(a) * r - points[idx].x), Math.round(cy + Math.sin(a) * r - points[idx].y)];
+      });
     }
-    groups.push(g);
-  });
-  for (const g of groups) {
-    if (g.length < 2) continue;
-    const r = Math.max(20, (minDist * g.length) / (2 * Math.PI));
-    g.forEach((idx, n) => {
-      const a = -Math.PI / 2 + (2 * Math.PI * n) / g.length;
-      out[idx] = [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)];
-    });
+    const placed = points.map((p, i) => ({ x: p.x + out[i][0], y: p.y + out[i][1] }));
+    let merged = false;
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++)
+        if (find(i) !== find(j) && tooClose(placed[i], placed[j])) {
+          join(i, j);
+          merged = true;
+        }
+    if (!merged) break;
   }
   return out;
 }
@@ -117,6 +133,8 @@ export function MapView({
   const [tilesShown, setTilesShown] = useState(false);
   const [zoomTick, setZoomTick] = useState(0);
   const refit = useRef<(() => void) | null>(null);
+  /** Someone panned the map themselves: stop re-fitting it. */
+  const touched = useRef(false);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
@@ -153,14 +171,13 @@ export function MapView({
       map.on('zoomend', () => setZoomTick((n) => n + 1));
       // Height in dvh changes with the Safari toolbar: keep the size in sync and,
       // until someone pans the map themselves, keep all stops in view.
-      let touched = false;
-      map.on('dragstart', () => (touched = true));
+      map.on('dragstart', () => (touched.current = true));
       if (typeof ResizeObserver !== 'undefined') {
         ro = new ResizeObserver(() => {
           const m = mapRef.current;
           if (!m) return;
           m.invalidateSize();
-          if (!touched) refit.current?.();
+          if (!touched.current) refit.current?.();
         });
         ro.observe(el.current);
       }
@@ -220,6 +237,7 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, fitKey]);
 
+  const notice = !online ? (tilesShown ? t.explore.mapOfflineCached : t.explore.mapOfflineBase) : tilesMissing ? t.explore.mapBaseMissing : null;
   if (libFailed) {
     return (
       <div className={cx('grid place-items-center rounded-[1.5rem] border border-line bg-surface p-6 text-center', className)}>
@@ -231,16 +249,20 @@ export function MapView({
     );
   }
 
-  const notice = !online ? (tilesShown ? t.explore.mapOfflineCached : t.explore.mapOfflineBase) : tilesMissing ? t.explore.mapBaseMissing : null;
   return (
-    <div className={cx('relative isolate overflow-hidden rounded-[1.5rem] border border-line', className)} data-basemap={tilesShown && !tilesMissing ? 'ok' : 'missing'}>
-      <div ref={el} className="travio-map absolute inset-0" />
-      {!ready && <Skeleton className="absolute inset-0 rounded-none" />}
+    <div>
+      <div className={cx('relative isolate overflow-hidden rounded-[1.5rem] border border-line', className)} data-basemap={tilesShown && !tilesMissing ? 'ok' : 'missing'}>
+        <div ref={el} className="travio-map absolute inset-0" />
+        {!ready && <Skeleton className="absolute inset-0 rounded-none" />}
+      </div>
+      {/* Before: the notice floated over the top of the map and could hide a stop
+          (marker 5 in the dark recap). It now sits right below the map, so stops,
+          zoom and attribution stay free and the map keeps its zoom. */}
       {ready && notice && (
-        <div role="status" className="pointer-events-none absolute inset-x-3 top-3 z-[500] ml-11 flex items-start gap-2 rounded-2xl bg-surface/90 px-3 py-2 text-[12.5px] leading-snug text-text-2 shadow-card glass">
-          {online ? <MapPinOff size={15} className="mt-px shrink-0" /> : <WifiOff size={15} className="mt-px shrink-0" />}
+        <p role="status" className="mt-2 flex items-start gap-2 px-1 text-[13px] leading-snug text-text-2">
+          {online ? <MapPinOff size={15} className="mt-0.5 shrink-0 text-text-3" /> : <WifiOff size={15} className="mt-0.5 shrink-0 text-text-3" />}
           <span>{notice}</span>
-        </div>
+        </p>
       )}
     </div>
   );

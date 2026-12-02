@@ -944,6 +944,15 @@ test('map without base map: stops stay visible and a notice explains it; report 
   await expect(page.getByRole('status').filter({ hasText: 'Kartenhintergrund nicht geladen' })).toBeVisible({ timeout: 12_000 });
   expect(await page.locator('.travio-pin').count()).toBeGreaterThan(3);
   await expect(page.locator('.leaflet-control-attribution')).toBeVisible();
+  // the notice sits below the map: it covers no stop
+  const covered = await page.evaluate(() => {
+    const n = document.querySelector('[role=status]')!.getBoundingClientRect();
+    return [...document.querySelectorAll('.travio-pin')].filter((p) => {
+      const b = p.getBoundingClientRect();
+      return !(b.right <= n.left || b.left >= n.right || b.bottom <= n.top || b.top >= n.bottom);
+    }).length;
+  });
+  expect(covered).toBe(0);
   await page.goto('/abrechnung');
   await expect(page.getByRole('heading', { level: 1, name: 'Endabrechnung' })).toBeVisible();
   await expect(page.getByText('Letzte Überweisungen')).toHaveCount(0);

@@ -446,9 +446,29 @@ function AllDays({ snap, days, today, who, onSelect }: { snap: TripSnapshot; day
   );
 }
 
+const DAY_IDEAS_KEY = 'travio.dayIdeasOpen';
+
 /** Saved places of the day's stop that are not planned yet – one tap plans them for this day. */
 function DayIdeas({ snap, date, destId, destName, canEdit }: { snap: TripSnapshot; date: string; destId: string; destName: string; canEdit: boolean }) {
-  const [open, setOpen] = useState(false);
+  // Remembered for this browser session, so Back from "Alle Ideen" returns to the
+  // list as it was left (it used to come back collapsed).
+  const key = `${destId}:${date}`;
+  const [open, setOpenState] = useState(() => {
+    try {
+      return sessionStorage.getItem(DAY_IDEAS_KEY) === key;
+    } catch {
+      return false;
+    }
+  });
+  const setOpen = (v: boolean) => {
+    setOpenState(v);
+    try {
+      if (v) sessionStorage.setItem(DAY_IDEAS_KEY, key);
+      else sessionStorage.removeItem(DAY_IDEAS_KEY);
+    } catch {
+      /* storage unavailable: just not remembered */
+    }
+  };
   const ideas = snap.places
     .filter((p) => p.destinationId === destId && !snap.activities.some((a) => a.placeId === p.id))
     .sort((a, b) => Number(b.favorite) - Number(a.favorite) || (b.votes?.length ?? 0) - (a.votes?.length ?? 0) || a.name.localeCompare(b.name));
