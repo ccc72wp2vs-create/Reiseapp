@@ -136,7 +136,10 @@ export default function EmergencyPage() {
             </a>
           )}
           {profile === 'th' && (
-            <CallRow label="Deutsche Botschaft Bangkok" hint="9 South Sathorn Road, Bangkok 10120 · auch außerhalb der Öffnungszeiten" tel="+6622879000" display="+66 2 287 9000" icon={<Building2 size={20} />} />
+            <>
+              <CallRow label="Deutsche Botschaft Bangkok" hint="9 South Sathorn Road, Bangkok 10120 · Zentrale zu den Öffnungszeiten" tel="+6622879000" display="+66 2 287 9000" icon={<Building2 size={20} />} />
+              <CallRow label="Botschaft – Notfall-Bereitschaft" hint="Nur echte Notfälle außerhalb der Öffnungszeiten, keine Visafragen" tel="+66818456224" display="+66 81 845 6224" icon={<Building2 size={20} />} />
+            </>
           )}
           <CallRow label="Karten sperren (DE)" hint="Sperr-Notruf für Bank- und Kreditkarten" tel="+49116116" display="+49 116 116" icon={<CreditCard size={20} />} />
         </Card>

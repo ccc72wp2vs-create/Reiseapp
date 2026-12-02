@@ -202,7 +202,7 @@ export function Progress({ value, className, label }: { value: number; className
 /** Width defaults to full unless the caller sets an explicit width utility. */
 const widthOf = (className?: string) => (/(^|\s)w-/.test(className ?? '') ? '' : 'w-full');
 const inputBase =
-  'rounded-2xl border border-line bg-bg-elevated px-4 text-[16px] text-text placeholder:text-text-3 transition focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent-soft disabled:opacity-60';
+  'rounded-2xl border border-line bg-bg-elevated px-4 text-[16px] text-text placeholder:text-text-3 transition focus:border-accent focus:outline-none focus-visible:outline-none focus:ring-[3px] focus:ring-accent/35 disabled:opacity-60';
 
 export function Field({
   label,

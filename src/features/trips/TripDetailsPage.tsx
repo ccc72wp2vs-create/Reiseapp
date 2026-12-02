@@ -148,10 +148,10 @@ function Details({ snap }: { snap: TripSnapshot }) {
                   <p className="text-[12px] font-semibold text-text-3">
                     {i + 1} · {formatDateShort(d.arrivalDate)} – {formatDate(d.departureDate)}
                   </p>
-                  <p className="font-display text-[20px] font-semibold leading-tight">{d.name}</p>
-                  <p className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-text-2">
-                    <BedDouble size={14} className="shrink-0" />
-                    {d.accommodationName ?? t.home.accommodationUnknown}
+                  <p className="font-display text-[20px] font-semibold leading-tight [overflow-wrap:anywhere]">{d.name}</p>
+                  <p className={cx('mt-1 flex items-start gap-1.5 text-[13px] leading-snug', d.accommodationName ? 'text-text-2' : 'text-text-3')} title={d.accommodationName ?? undefined}>
+                    <BedDouble size={14} className="mt-[2px] shrink-0" />
+                    <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{d.accommodationName ?? t.destinations.accommodationOpen}</span>
                   </p>
                   <p className="mt-1 text-[12px] text-text-3">{t.common.nights(diffDays(d.arrivalDate, d.departureDate))}</p>
                 </button>

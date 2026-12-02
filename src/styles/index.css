@@ -85,7 +85,7 @@
   --line-strong: rgb(82 103 125 / 0.28);
   --text: #101b33; /* Midnight Navy */
   --text-2: #52677d; /* Slate Blue */
-  --text-3: rgb(82 103 125 / 0.85);
+  --text-3: #586d82; /* 2.34.1: was rgb(82 103 125 / 0.85) – below 4.5:1; now ≥ 4.5:1 on canvas and cards, still lighter than text-2 */
   --accent: #79afc7; /* Ice Blue */
   --accent-strong: #a8ccdb;
   --accent-ink: #101b33;
@@ -181,6 +181,18 @@ textarea {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 0.5rem;
+}
+/* Text fields show focus with their own accent border + ring – no second
+   outline around them (was a double frame, e.g. on the search field). */
+input:not([type='checkbox']):not([type='radio']):focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+/* The search field has its own clear button – hide the browser's second one. */
+input[type='search']::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 ::selection {
@@ -349,6 +361,18 @@ input[type='time']::-webkit-date-and-time-value {
   font-size: 10px !important;
   background: var(--nav-bg) !important;
   color: var(--text-2) !important;
+}
+/* Kept fully visible inside the rounded map corner. */
+.travio-map .leaflet-control-attribution {
+  margin: 0 10px 8px 0 !important;
+  border-radius: 8px;
+  padding: 1px 6px !important;
+}
+/* Without base-map tiles the map shows a quiet dot grid instead of an empty box. */
+.travio-map.leaflet-container {
+  background-color: var(--surface-2) !important;
+  background-image: radial-gradient(var(--line-strong) 1px, transparent 1.2px) !important;
+  background-size: 18px 18px !important;
 }
 .leaflet-control-attribution a {
   color: var(--text-2) !important;

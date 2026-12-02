@@ -75,6 +75,9 @@ function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot
   const missing = snap.members.filter((m) => !entered.includes(m));
   const common = useMemo(() => (entered.length >= 2 ? commonRanges(avail.filter((a) => a.ranges.length).map((a) => a.ranges), MIN_DAYS, today) : []), [avail, entered.length, today]);
   const topIdea = sorted[0];
+  // Existing rule: most votes; with a tie the earlier suggestion comes first.
+  const tie = sorted.length > 1 && sorted[1].votes.length === topIdea.votes.length;
+  const [ideaToDelete, setIdeaToDelete] = useState<PlanIdeaDto | null>(null);
 
   const setIdeas = (planIdeas: PlanIdeaDto[]) => setSnap({ ...snap, planIdeas });
   const setAvail = (availability: AvailabilityDto[]) => setSnap({ ...snap, availability });
@@ -192,7 +195,7 @@ function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold leading-snug">
                         {i.title}
-                        {idx === 0 && i.votes.length > 1 && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">{t.nextPlan.fav}</span>}
+                        {idx === 0 && i.votes.length > 1 && !tie && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">{t.nextPlan.fav}</span>}
                       </p>
                       <p className="text-[13px] text-text-3">
                         {t.nextPlan.votes(i.votes.length)}
@@ -200,12 +203,12 @@ function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot
                       </p>
                       {isOwner && (
                         <button type="button" disabled={!online} onClick={() => createFrom(i, common[0])} className="mt-1 text-[13px] font-semibold text-accent disabled:opacity-50">
-                          {t.nextPlan.createTrip}
+                          {t.nextPlan.createTripWith}
                         </button>
                       )}
                     </div>
                     {(i.createdBy === user?.id || isOwner) && (
-                      <IconButton label={t.nextPlan.deleteIdea} variant="ghost" disabled={!online} onClick={() => removeIdea(i)}>
+                      <IconButton label={t.nextPlan.deleteIdea} variant="ghost" disabled={!online} onClick={() => (i.votes.some((v) => v !== user?.id) ? setIdeaToDelete(i) : removeIdea(i))}>
                         <Trash2 size={16} />
                       </IconButton>
                     )}
@@ -290,7 +293,11 @@ function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot
             <Button block icon={<Plane size={17} />} disabled={!online} onClick={() => createFrom(undefined, common[0])}>
               {t.plans.toTrip}
             </Button>
-            <p className="text-center text-[12px] leading-snug text-text-3">{t.plans.toTripHint}</p>
+            <p className="text-center text-[12px] leading-snug text-text-3">
+              {topIdea ? t.plans.toTripIdea(topIdea.title, tie) : t.plans.toTripNoIdea}{' '}
+              {common[0] ? t.plans.toTripRange(`${formatDate(common[0].from)} – ${formatDate(common[0].to)}`) : t.plans.toTripNoRange}{' '}
+              {t.plans.toTripReview}
+            </p>
             <Button block variant="ghost" icon={<Trash2 size={16} />} disabled={!online} onClick={() => setDeleting(true)}>
               {t.plans.deletePlan}
             </Button>
@@ -298,6 +305,17 @@ function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot
         )}
       </div>
 
+      <ConfirmDialog
+        open={!!ideaToDelete}
+        title={t.nextPlan.deleteIdeaConfirm}
+        message={ideaToDelete ? t.nextPlan.deleteIdeaText(ideaToDelete.title, ideaToDelete.votes.length) : ''}
+        onClose={() => setIdeaToDelete(null)}
+        onConfirm={() => {
+          const i = ideaToDelete;
+          setIdeaToDelete(null);
+          if (i) void removeIdea(i);
+        }}
+      />
       <ConfirmDialog open={deleting} title={t.plans.deleteConfirm} message={t.plans.deleteText} onClose={() => setDeleting(false)} onConfirm={removePlan} />
       <Suspense fallback={null}>{inviting && <InviteSheet snap={snap} onClose={() => setInviting(false)} onCreated={() => void reload()} />}</Suspense>
       {rangeOpen && <RangeSheet onClose={() => setRangeOpen(false)} onSave={(r) => saveRanges([...mine, r])} today={today} />}

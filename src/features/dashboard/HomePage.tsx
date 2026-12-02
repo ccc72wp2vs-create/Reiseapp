@@ -212,6 +212,10 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
     () => transferReminders(trip, destinations, bookings, today).filter((r) => !tday || r.date !== tday.leg.date || r.toName !== tday.leg.to.name),
     [trip, destinations, bookings, today, tday],
   );
+  // Urgent = today up to the day after tomorrow: shown on top. Later ones and the
+  // open booking details are bundled into one "Noch zu klären" card below today's plan.
+  const urgentReminders = reminders.filter((r) => r.date != null && diffDays(today, r.date) <= 2);
+  const laterReminders = reminders.filter((r) => !urgentReminders.includes(r));
   const clarifications = useMemo(() => bookingsToClarify(bookings, today), [bookings, today]);
   const transport = nextTransport(bookings, today);
   const route = useMemo(() => buildRoute(trip, destinations, bookings), [trip, destinations, bookings]);
@@ -366,10 +370,9 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
         {phase.phase === 'during' && phase.daysRemaining <= 2 && <HomewardCard snap={snap} viewerTravelerId={viewerTravelerId} />}
         {/* "Jetzt wichtig": in order of urgency, at most two visible */}
         <HintStack>
-          {phase.phase !== 'after' && <NewsHint items={news} destinationId={newsStop?.id ?? null} onOpen={() => setNewsOpen(true)} />}
           {phase.phase !== 'after' && <CheckinReminders snap={snap} canEdit={canEdit} />}
           {phase.phase !== 'after' &&
-            reminders.slice(0, 3).map((r, i) => {
+            urgentReminders.slice(0, 3).map((r, i) => {
             const days = r.date ? diffDays(today, r.date) : null;
             return (
               <Link
@@ -404,6 +407,8 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
               <ArrowRight size={18} className="shrink-0 text-warn" />
             </Link>
           ))}
+
+          {phase.phase !== 'after' && <NewsHint items={news} destinationId={newsStop?.id ?? null} onOpen={() => setNewsOpen(true)} />}
 
             {openDeposits.map((d) => {
               const due = d.returnDate ? diffDays(today, d.returnDate) : null;
@@ -453,13 +458,6 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
           </Link>
         )}
           <MissingWalletHint snap={snap} />
-            {phase.phase !== 'after' && clarifications.length > 0 && (
-              <Link to="/buchungen?klaeren=1" className="flex items-center gap-3 rounded-[1.25rem] border border-line bg-surface p-4">
-                <CircleHelp className="shrink-0 text-warn" size={20} />
-                <p className="flex-1 text-[14px] text-text-2">{t.home.clarifyCount(clarifications.length)}</p>
-                <ArrowRight size={18} className="text-text-3" />
-              </Link>
-            )}
           {phase.phase === 'during' && <DiaryPrompt snap={snap} today={today} userId={user?.id ?? null} timeZone={homeDest?.timezone ?? trip.homeTimezone} />}
           {phase.phase === 'during' && newsStop && <NewsBriefing items={news} destinationId={newsStop.id} stopName={newsStop.name} onOpen={() => setNewsOpen(true)} />}
         </HintStack>
@@ -469,8 +467,6 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
 
         {!stopData && (
           <>
-            {phase.phase !== 'after' && <CurrencyConverter snap={snap} today={today} />}
-
             {/* ------------------------------------------------------------- Today */}
             {phase.phase === 'during' && (
               <>
@@ -525,6 +521,35 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
                 </Card>
               </>
             )}
+
+            {phase.phase !== 'after' && (laterReminders.length > 0 || clarifications.length > 0) && (
+              <>
+                <SectionTitle>{t.home.openItemsTitle}</SectionTitle>
+                <Card className="divide-y divide-line overflow-hidden">
+                  {laterReminders.slice(0, 4).map((r, i) => (
+                    <Link key={i} to={r.booking ? `/buchungen?id=${r.booking.id}` : '/buchungen'} className="flex items-start gap-3 p-4">
+                      <AlertTriangle className="mt-0.5 shrink-0 text-warn" size={18} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[14px] font-semibold leading-snug">
+                          {r.kind === 'transfer_unconfirmed' ? t.home.transferUnconfirmed(r.fromName, r.toName) : t.home.transportMissing(r.fromName, r.toName)}
+                        </p>
+                        {r.date && <p className="mt-0.5 text-[13px] text-text-3">{formatDate(r.date)}</p>}
+                      </div>
+                      <ArrowRight size={16} className="mt-0.5 shrink-0 text-text-3" />
+                    </Link>
+                  ))}
+                  {clarifications.length > 0 && (
+                    <Link to="/buchungen?klaeren=1" className="flex items-center gap-3 p-4">
+                      <CircleHelp className="shrink-0 text-warn" size={18} />
+                      <p className="flex-1 text-[14px] text-text-2">{t.home.clarifyCount(clarifications.length)}</p>
+                      <ArrowRight size={16} className="text-text-3" />
+                    </Link>
+                  )}
+                </Card>
+              </>
+            )}
+
+            {phase.phase !== 'after' && <CurrencyConverter snap={snap} today={today} />}
 
             {/* ---------------------------------------------- Stay & next move */}
             <div className="mt-8 grid gap-3 sm:grid-cols-2">

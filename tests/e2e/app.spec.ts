@@ -906,3 +906,14 @@ test('Reisen without a current trip: one "+", honest text, date status, bring ba
     for (const x of trips) await page.request.post(`/api/v1/trips/${x.id}/archive`, { data: { archived: false }, headers: h });
   }
 });
+
+test('map without base map: stops stay visible and a notice explains it; report labels open transfers as a suggestion', async ({ page }) => {
+  await page.route(/tile\.openstreetmap\.org/, (r) => r.abort());
+  await page.goto('/route');
+  await expect(page.getByRole('status').filter({ hasText: 'Kartenhintergrund nicht geladen' })).toBeVisible({ timeout: 12_000 });
+  expect(await page.locator('.travio-pin').count()).toBeGreaterThan(3);
+  await expect(page.locator('.leaflet-control-attribution')).toBeVisible();
+  await page.goto('/abrechnung');
+  await expect(page.getByRole('heading', { level: 1, name: 'Endabrechnung' })).toBeVisible();
+  await expect(page.getByText('Letzte Überweisungen')).toHaveCount(0);
+});

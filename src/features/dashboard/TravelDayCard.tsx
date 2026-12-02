@@ -23,7 +23,7 @@ function Step({ icon, label, title, time, bookingId, field }: { icon: ReactNode;
       </span>
       <div className="min-w-0 flex-1 pt-0.5">
         <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-text-3">{label}</p>
-        <p className="truncate text-[15px] font-semibold">{title}</p>
+        <p className="line-clamp-2 text-[15px] font-semibold leading-snug [overflow-wrap:anywhere]">{title}</p>
       </div>
       <span className={cx('shrink-0 pt-1 text-[14px] tabular', time ? 'font-semibold' : 'text-accent')}>{time ?? t.home.tdTimeOpen}</span>
     </>

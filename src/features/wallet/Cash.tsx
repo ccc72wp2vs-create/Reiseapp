@@ -218,7 +218,7 @@ function CashEventSheet({ snap, preset, onClose }: { snap: TripSnapshot; preset:
         <Field label={kind === 'count' ? t.cash.counted : t.cash.received}>
           <div className="flex gap-2">
             <Input inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} className="h-12 min-w-0 flex-1 text-right tabular" aria-label={kind === 'count' ? t.cash.counted : t.cash.received} />
-            <select aria-label={t.wallet.currency} value={currency} onChange={(e) => setCurrency(e.target.value)} className="h-12 rounded-2xl border border-line bg-surface px-3 font-semibold">
+            <select aria-label={t.wallet.currency} value={currency} onChange={(e) => setCurrency(e.target.value)} className="h-12 rounded-2xl border border-line bg-surface px-3 font-semibold focus:border-accent focus:ring-[3px] focus:ring-accent/35">
               {currencies.map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -229,7 +229,7 @@ function CashEventSheet({ snap, preset, onClose }: { snap: TripSnapshot; preset:
           <Field label={t.cash.given}>
             <div className="flex gap-2">
               <Input inputMode="decimal" placeholder="0" value={fromAmount} onChange={(e) => setFromAmount(e.target.value)} className="h-12 min-w-0 flex-1 text-right tabular" aria-label={t.cash.given} />
-              <select aria-label={`${t.cash.given} ${t.wallet.currency}`} value={fromCurrency} onChange={(e) => setFromCurrency(e.target.value)} className="h-12 rounded-2xl border border-line bg-surface px-3 font-semibold">
+              <select aria-label={`${t.cash.given} ${t.wallet.currency}`} value={fromCurrency} onChange={(e) => setFromCurrency(e.target.value)} className="h-12 rounded-2xl border border-line bg-surface px-3 font-semibold focus:border-accent focus:ring-[3px] focus:ring-accent/35">
                 {currencies.map((c) => (
                   <option key={c}>{c}</option>
                 ))}

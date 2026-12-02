@@ -1,8 +1,9 @@
 /**
  * Endabrechnung: per couple (or person) what was paid and used, costs by
- * category and stop, and the last transfers – to share as text or print/PDF.
+ * category and stop, the transfers still open (a suggestion) and those already
+ * recorded – to share as text or print/PDF.
  */
-import { ArrowRight, Printer, Send, Share2 } from 'lucide-react';
+import { ArrowRight, Check, Printer, Send, Share2 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { hasCouples } from '../../../shared/couples';
 import { buildReport } from '../../../shared/report';
@@ -34,6 +35,12 @@ function Report({ snap }: { snap: TripSnapshot }) {
   const label = (ids: string[]) => ids.map(name).join(' & ');
   const groupLabel = (key: string) => label(report.groups.find((g) => g.key === key)?.memberIds ?? [key]);
   const signed = (v: number) => `${v > 0 ? '+' : ''}${money(v, base)}`;
+  const openSum = report.transfers.reduce((a, x) => a + x.amountMinor, 0);
+  // Already recorded transfers (deposit returns are managed with their deposit).
+  const done = useMemo(
+    () => snap.settlements.filter((s) => !s.depositId).sort((a, b) => b.date.localeCompare(a.date)),
+    [snap.settlements],
+  );
 
   function asText() {
     const lines = [
@@ -47,9 +54,13 @@ function Report({ snap }: { snap: TripSnapshot }) {
       t.report.transfers + ':',
       ...(report.transfers.length
         ? report.transfers.map(
-            (x) => `• ${groupLabel(x.fromKey)} → ${groupLabel(x.toKey)}: ${money(x.amountMinor, base)} (${name(x.fromTravelerId)} an ${name(x.toTravelerId)})`,
+            (x) => `• ${groupLabel(x.fromKey)} → ${groupLabel(x.toKey)}: ${money(x.amountMinor, base)} (${t.report.suggestion(name(x.fromTravelerId), name(x.toTravelerId))})`,
           )
         : [`• ${snap.expenses.length ? t.wallet.allSettled : t.wallet.noExpensesYet}`]),
+      ...(report.transfers.length ? [t.report.openSum(money(openSum, base))] : []),
+      ...(done.length
+        ? ['', t.report.done + ':', ...done.map((x) => `• ${name(x.fromTravelerId)} → ${name(x.toTravelerId)}: ${money(x.baseAmountMinor, base)} (${t.report.doneRow(formatDate(x.date))})`)]
+        : []),
       '',
       t.report.byCategory + ':',
       ...report.byCategory.map((c) => `• ${t.expenseCategories[c.category]}: ${money(c.minor, base)}`),
@@ -76,7 +87,15 @@ function Report({ snap }: { snap: TripSnapshot }) {
     if (!report.transfers.length) w.row(snap.expenses.length ? t.wallet.allSettled : t.wallet.noExpensesYet, '');
     for (const x of report.transfers) {
       w.row(`${groupLabel(x.fromKey)} → ${groupLabel(x.toKey)}`, money(x.amountMinor, base), { bold: true });
-      w.row(t.wallet.coupleTransfer(name(x.fromTravelerId), name(x.toTravelerId)), '', { size: 9, gray: 0.45 });
+      w.row(t.report.suggestion(name(x.fromTravelerId), name(x.toTravelerId)), '', { size: 9, gray: 0.45 });
+    }
+    if (report.transfers.length) w.row(t.report.openSum(money(openSum, base)), '', { size: 9, gray: 0.45 });
+    if (done.length) {
+      w.heading(t.report.done);
+      for (const x of done) {
+        w.row(`${name(x.fromTravelerId)} → ${name(x.toTravelerId)}`, money(x.baseAmountMinor, base));
+        w.row(t.report.doneRow(formatDate(x.date)), '', { size: 9, gray: 0.45 });
+      }
     }
 
     w.heading(mode === 'couples' ? t.report.perCouple : t.report.perPerson);
@@ -174,6 +193,7 @@ function Report({ snap }: { snap: TripSnapshot }) {
         </Card>
 
         <SectionTitle>{t.report.transfers}</SectionTitle>
+        {report.transfers.length > 0 && <p className="-mt-1 mb-3 text-[13px] leading-snug text-text-3">{t.report.transfersHint}</p>}
         {report.transfers.length === 0 ? (
           snap.expenses.length ? (
             <Card className="p-5 text-center font-semibold text-success">{t.wallet.allSettled}</Card>
@@ -190,7 +210,7 @@ function Report({ snap }: { snap: TripSnapshot }) {
                   <span className="font-semibold">{groupLabel(x.toKey)}</span>
                   <span className="ml-auto font-display text-[19px] font-semibold tabular">{money(x.amountMinor, base)}</span>
                 </div>
-                <p className="mt-1 text-[13px] text-text-3">{t.wallet.coupleTransfer(name(x.fromTravelerId), name(x.toTravelerId))}</p>
+                <p className="mt-1 text-[13px] text-text-3">{t.report.suggestion(name(x.fromTravelerId), name(x.toTravelerId))}</p>
                 <Button
                   className="mt-3 print:hidden"
                   size="sm"
@@ -203,7 +223,32 @@ function Report({ snap }: { snap: TripSnapshot }) {
                 </Button>
               </li>
             ))}
+            {report.transfers.length > 1 && (
+              <li className="px-1 pt-1 text-right text-[13px] font-semibold text-text-2 tabular">{t.report.openSum(money(openSum, base))}</li>
+            )}
           </ul>
+        )}
+
+        {done.length > 0 && (
+          <>
+            <SectionTitle>{t.report.done}</SectionTitle>
+            <ul className="overflow-hidden rounded-[1.25rem] border border-line bg-surface">
+              {done.map((x) => (
+                <li key={x.id} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-success-soft text-success">
+                    <Check size={15} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] font-semibold">
+                      {name(x.fromTravelerId)} → {name(x.toTravelerId)}
+                    </p>
+                    <p className="text-[12px] text-text-3">{t.report.doneRow(formatDate(x.date))}</p>
+                  </div>
+                  <span className="font-semibold tabular">{money(x.baseAmountMinor, base)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
 
         <SectionTitle>{mode === 'couples' ? t.report.perCouple : t.report.perPerson}</SectionTitle>

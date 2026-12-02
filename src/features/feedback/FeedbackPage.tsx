@@ -28,7 +28,7 @@ export function Stars({ value, onChange, label, size = 30 }: { value: number | n
           onClick={() => onChange(value === n ? null : n)}
           className="p-0.5 transition active:scale-90"
         >
-          <Star size={size} className={value != null && n <= value ? 'text-warn' : 'text-line-strong'} fill={value != null && n <= value ? 'currentColor' : 'none'} />
+          <Star size={size} className={value != null && n <= value ? 'text-warn' : 'text-text-3'} fill={value != null && n <= value ? 'currentColor' : 'none'} />
         </button>
       ))}
     </div>
@@ -61,6 +61,14 @@ function Feedback({ snap }: { snap: TripSnapshot }) {
   const [missing, setMissing] = useState('');
   const [again, setAgain] = useState<'yes' | 'maybe' | 'no' | ''>('');
   const appTouched = helpful.length > 0 || missing.trim() !== '' || again !== '';
+  // A step without any answer is skipped – the button says so instead of "Weiter".
+  const stepEmpty = [
+    rating == null && !comment.trim(),
+    !Object.values(stopAnswers).some((v) => v.stars != null || v.stay != null),
+    !Object.values(highlights).some((v) => v.trim()) && !Object.values(awards).some(Boolean),
+    !appTouched,
+  ][step];
+  const nothingAnswered = rating == null && !comment.trim() && !Object.values(stopAnswers).some((v) => v.stars != null || v.stay != null) && !Object.values(highlights).some((v) => v.trim()) && !Object.values(awards).some(Boolean) && !appTouched;
 
   const setStop = (id: string, patch: Partial<{ stars: number | null; stay: StayVerdict | null }>) =>
     setStopAnswers((s) => ({ ...s, [id]: { stars: s[id]?.stars ?? null, stay: s[id]?.stay ?? null, ...patch } }));
@@ -196,12 +204,12 @@ function Feedback({ snap }: { snap: TripSnapshot }) {
             </Button>
           )}
           {step < STEPS - 1 ? (
-            <Button block icon={<ArrowRight size={17} />} onClick={() => setStep(step + 1)}>
-              {t.feedback.next}
+            <Button block variant={stepEmpty ? 'secondary' : 'primary'} icon={<ArrowRight size={17} />} onClick={() => setStep(step + 1)}>
+              {stepEmpty ? t.feedback.skip : t.feedback.next}
             </Button>
           ) : (
             <Button block icon={<Check size={17} />} loading={busy} disabled={!online} onClick={save}>
-              {t.feedback.finish}
+              {nothingAnswered && !mine ? t.feedback.finishEmpty : t.feedback.finish}
             </Button>
           )}
         </div>

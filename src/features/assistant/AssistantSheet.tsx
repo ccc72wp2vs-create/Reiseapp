@@ -208,7 +208,7 @@ export default function AssistantSheet({ open, onClose }: { open: boolean; onClo
               maxLength={600}
               enterKeyHint="send"
               aria-label="Frage an TRAVIO"
-              className="h-12 min-w-0 flex-1 rounded-full border border-line bg-surface-2 px-4 text-[16px] outline-none placeholder:text-text-3 focus:border-accent/50"
+              className="h-12 min-w-0 flex-1 rounded-full border border-line bg-surface-2 px-4 text-[16px] outline-none placeholder:text-text-3 focus:border-accent focus:ring-[3px] focus:ring-accent/35"
             />
             <button
               type="submit"
