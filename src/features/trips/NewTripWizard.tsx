@@ -176,11 +176,11 @@ export default function NewTripWizard({
       }
     >
       {/* preview: how the trip will look on the home screen */}
-      <div className="relative -mx-1 mb-5 h-32 overflow-hidden rounded-[1.5rem]">
+      <div className="relative -mx-1 mb-4 h-24 overflow-hidden rounded-[1.25rem]">
         <CoverArt name={country?.name ?? 'Reise'} className="absolute inset-0 h-full w-full" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#101b33]/85 via-[#101b33]/35 to-transparent" aria-hidden />
         <div className="absolute inset-x-4 bottom-3 text-white [text-shadow:0_1px_8px_rgb(16_27_51/0.5)]">
-          <p className="font-display text-[26px] font-semibold leading-none">{tripName || t.newTrip.previewEmpty}</p>
+          <p className={cx("font-display text-[22px] font-semibold leading-none", !tripName && "text-white/70")}>{tripName || t.newTrip.previewEmpty}</p>
           <p className="mt-1 text-[13px] text-white/85">
             {start && end ? `${formatDate(start)} – ${formatDate(end)} · ${t.newTrip.days(days!)}` : t.newTrip.step(step + 1)}
           </p>

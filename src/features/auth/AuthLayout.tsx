@@ -11,11 +11,12 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         <div className="pt-4">
           <Logo size={34} className="text-sand" />
         </div>
-        <div className="mt-auto pb-10 pt-[24dvh]">
+        {/* the picture never pushes the form off small screens */}
+        <div className="mt-auto pb-[max(env(safe-area-inset-bottom),2rem)] pt-[clamp(5rem,20dvh,11rem)]">
           <p className="mb-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-accent">{t.app.tagline}</p>
-          <h1 className="font-display text-[38px] font-semibold leading-[1.05]">{title}</h1>
+          <h1 className="font-display text-[clamp(30px,9vw,38px)] font-semibold leading-[1.05]">{title}</h1>
           {subtitle && <p className="mt-3 text-[15px] leading-relaxed text-text-2">{subtitle}</p>}
-          <div className="mt-8">{children}</div>
+          <div className="mt-6">{children}</div>
         </div>
       </div>
     </div>

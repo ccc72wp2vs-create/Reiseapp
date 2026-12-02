@@ -167,26 +167,11 @@ function Wallet({ snap }: { snap: TripSnapshot }) {
             <div className="-mt-1 mb-4 empty:hidden [&>a]:mt-0">
               <MissingWalletHint snap={snap} />
             </div>
-            {!sel && <CashCard snap={snap} />}
-            {next && !sel && (
-              <div className="mb-3 flex items-center gap-3 rounded-[1.25rem] border border-line bg-surface p-3.5">
-                <span className="flex shrink-0 -space-x-2">
-                  {next.memberIds.map((id) => (
-                    <span key={id} className="grid h-8 w-8 place-items-center rounded-full text-[12px] font-bold text-[#101b33] ring-2 ring-surface" style={{ background: color(id) }}>
-                      {name(id).slice(0, 1).toUpperCase()}
-                    </span>
-                  ))}
-                </span>
-                <p className="min-w-0 flex-1 text-[14px]">
-                  <span className="font-semibold">{t.wallet.nextPayer(next.memberIds.map(name).join(' & '), next.memberIds.length > 1)}</span>
-                  <span className="block text-[12px] text-text-3">{t.wallet.nextPayerWhy(money(-next.balanceMinor, base))}</span>
-                </p>
-              </div>
-            )}
             <Card className="relative overflow-hidden p-6">
               <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-text-3">{sel ? t.home.costsShare : t.wallet.total}</p>
               <p className="mt-1 font-display text-[44px] font-semibold leading-none tabular">{money(sel ? sel.spentMinor : total, base)}</p>
               <p className="mt-2 text-[13px] text-text-3">{sel ? selectionLabel : t.wallet.baseInfo(base)}</p>
+              {expenses.length === 0 && <p className="mt-2 text-[13px] font-medium text-text-2">{t.wallet.noneYet}</p>}
               {sel && (
                 <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4">
                   <div>
@@ -245,12 +230,39 @@ function Wallet({ snap }: { snap: TripSnapshot }) {
 
             <BudgetCard snap={snap} persons={sel ? selection.selected : travelers.map((x) => x.id)} canEdit={canEdit} />
 
+            {next && !sel && (
+              <div className="mb-3 flex items-center gap-3 rounded-[1.25rem] border border-line bg-surface p-3.5">
+                <span className="flex shrink-0 -space-x-2">
+                  {next.memberIds.map((id) => (
+                    <span key={id} className="grid h-8 w-8 place-items-center rounded-full text-[12px] font-bold text-[#101b33] ring-2 ring-surface" style={{ background: color(id) }}>
+                      {name(id).slice(0, 1).toUpperCase()}
+                    </span>
+                  ))}
+                </span>
+                <p className="min-w-0 flex-1 text-[14px]">
+                  <span className="font-semibold">{t.wallet.nextPayer(next.memberIds.map(name).join(' & '), next.memberIds.length > 1)}</span>
+                  <span className="block text-[12px] text-text-3">{t.wallet.nextPayerWhy(money(-next.balanceMinor, base))}</span>
+                </p>
+              </div>
+            )}
+            {/* cash: compact, after the money overview */}
+            {!sel && <CashCard snap={snap} />}
+
             {expenses.length === 0 ? (
               <div className="mt-6">
                 <EmptyState icon={<Coins size={26} />} title={t.wallet.empty} text={t.wallet.emptyText} />
               </div>
             ) : (
               <>
+                <SectionTitle action={<button className="text-[14px] font-semibold text-accent" onClick={() => setTab('history')}>{t.wallet.history}</button>}>
+                  {t.home.recentExpenses}
+                </SectionTitle>
+                <ExpenseList
+                  expenses={[...(sel ? expenses.filter((e) => amountOf(e) > 0) : expenses)].sort((a, b) => Number(b.version === 0) - Number(a.version === 0) || b.createdAt.localeCompare(a.createdAt)).slice(0, 5)}
+                  snap={snap}
+                  shareOf={sel ? selection.selected : undefined}
+                  onOpen={(e) => canEdit && setSheet({ kind: 'expense', expense: e })}
+                />
                 <SectionTitle>{t.wallet.byCategory}</SectionTitle>
                 <Card className="space-y-4 p-5">
                   {EXPENSE_CATEGORIES.map((c) => {
@@ -287,15 +299,6 @@ function Wallet({ snap }: { snap: TripSnapshot }) {
                     </div>
                   ))}
                 </Card>
-                <SectionTitle action={<button className="text-[14px] font-semibold text-accent" onClick={() => setTab('history')}>{t.wallet.history}</button>}>
-                  {t.home.recentExpenses}
-                </SectionTitle>
-                <ExpenseList
-                  expenses={[...(sel ? expenses.filter((e) => amountOf(e) > 0) : expenses)].sort((a, b) => Number(b.version === 0) - Number(a.version === 0) || b.createdAt.localeCompare(a.createdAt)).slice(0, 5)}
-                  snap={snap}
-                  shareOf={sel ? selection.selected : undefined}
-                  onOpen={(e) => canEdit && setSheet({ kind: 'expense', expense: e })}
-                />
               </>
             )}
           </>
@@ -315,6 +318,7 @@ function Wallet({ snap }: { snap: TripSnapshot }) {
         )}
         {tab === 'balances' && balanceView === 'couples' && (
           <CouplesView
+                hasExpenses={snap.expenses.length > 0}
             couples={couples}
             transfers={coupleTransfers}
             base={base}
@@ -372,7 +376,7 @@ function Wallet({ snap }: { snap: TripSnapshot }) {
             />
             <p className="mb-3 mt-2 text-[13px] text-text-3">{settleMode === 'direct' ? t.wallet.directText : t.wallet.suggestionsText}</p>
             {suggestions.length === 0 ? (
-              <Card className="p-5 text-center text-success">{t.wallet.allSettled}</Card>
+              <Card className={cx('p-5 text-center', snap.expenses.length ? 'text-success' : 'text-text-2')}>{snap.expenses.length ? t.wallet.allSettled : t.wallet.noExpensesYet}</Card>
             ) : (
               <ul className="space-y-2.5">
                 {suggestions.map((s, i) => (
@@ -489,7 +493,9 @@ function CouplesView({
   onExplain,
   onPay,
   onRecord,
+  hasExpenses = true,
 }: {
+  hasExpenses?: boolean;
   couples: CoupleBalance[];
   transfers: CoupleTransfer[];
   base: string;
@@ -542,7 +548,7 @@ function CouplesView({
       <SectionTitle>{t.wallet.suggestions}</SectionTitle>
       <p className="mb-3 text-[13px] text-text-3">{t.wallet.couplesSuggestionsText}</p>
       {transfers.length === 0 ? (
-        <Card className="p-5 text-center text-success">{t.wallet.allSettled}</Card>
+        <Card className={cx('p-5 text-center', hasExpenses ? 'text-success' : 'text-text-2')}>{hasExpenses ? t.wallet.allSettled : t.wallet.noExpensesYet}</Card>
       ) : (
         <ul className="space-y-2.5">
           {transfers.map((s) => {

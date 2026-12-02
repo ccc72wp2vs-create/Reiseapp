@@ -82,7 +82,15 @@ export function PushSettings() {
     if (sub) await http.put('/push/prefs', { endpoint: sub.endpoint, prefs: next }).catch((e) => toast.error(e));
   }
 
-  if (cfg && !cfg.enabled) return null;
+  if (cfg && !cfg.enabled)
+    return (
+      <Card className="flex items-start gap-3 p-5">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-surface-2 text-text-3">
+          <BellOff size={20} />
+        </span>
+        <p className="min-w-0 flex-1 text-[13px] leading-snug text-text-2">{t.push.notConfigured}</p>
+      </Card>
+    );
   const needsInstall = isIos() && !standalone();
 
   return (

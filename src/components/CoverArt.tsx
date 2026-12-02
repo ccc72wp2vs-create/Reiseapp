@@ -82,8 +82,9 @@ export function CoverArt({ name, imageUrl, className, label }: { name: string; i
           </linearGradient>
         </defs>
         <rect width="400" height="300" fill={`url(#${id}s)`} />
-        <circle cx={sunX} cy={sunY} r="90" fill={`url(#${id}g)`} />
-        <circle cx={sunX} cy={sunY} r="22" fill="#fff4dc" opacity="0.92" />
+        {/* subtle: no bright halo behind header buttons or titles */}
+        <circle cx={sunX} cy={sunY} r="56" fill={`url(#${id}g)`} opacity="0.5" />
+        <circle cx={sunX} cy={sunY} r="15" fill="#fff4dc" opacity="0.55" />
         {scene === 'city' && <City />}
         {scene === 'island' && <Island h={h} id={id} />}
         {scene === 'karst' && <Karst id={id} />}

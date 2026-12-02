@@ -1,7 +1,7 @@
-import { Archive, Briefcase, CalendarDays, Home, LayoutGrid, Plus, Wallet, X } from 'lucide-react';
+import { Archive, Briefcase, CalendarDays, ChevronLeft, Home, LayoutGrid, Plus, Wallet, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { AssistantButton } from '../features/assistant/AssistantButton';
+import { AssistantAction, AssistantHost } from '../features/assistant/AssistantButton';
 import { ROLE_RANK } from '../../shared/constants';
 import type { TripSnapshot } from '../../shared/types';
 import { t } from '../i18n';
@@ -94,7 +94,7 @@ export function AppShell() {
       <main className="pb-nav">
         <TripGuard />
       </main>
-      <AssistantButton />
+      <AssistantHost />
       <ArchivedTripBar />
       <BottomNav />
       <WhatsNewOnUpdate />
@@ -226,14 +226,32 @@ export function useTrip() {
   };
 }
 
+/** Tab roots have no back arrow; every other page leads back. */
+const ROOT_PATHS = ['/', '/plan', '/kasse', '/mehr', '/reisen'];
+
 export function PageHeader({ title, eyebrow, action, children }: { title: string; eyebrow?: ReactNode; action?: ReactNode; children?: ReactNode }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const sub = !ROOT_PATHS.includes(pathname);
+  const back = () => {
+    // Deep link without history: back to "Mehr", where the sub pages live.
+    if (window.history.length > 1 && (window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+    else navigate('/mehr');
+  };
   return (
     <header className="px-safe pt-safe">
-      <div className="flex items-end justify-between gap-3 pt-4">
-        <div className="min-w-0">
-          {eyebrow && <div className="mb-1 text-[13px] font-semibold uppercase tracking-[0.14em] text-text-3">{eyebrow}</div>}
-          <h1 className="font-display text-[34px] font-semibold leading-[1.05]">{title}</h1>
-        </div>
+      {/* utility row: back · eyebrow · Frag TRAVIO */}
+      <div className="flex min-h-10 items-center gap-1 pt-1">
+        {sub && (
+          <button type="button" onClick={back} aria-label={t.common.back} data-print="hide" className="-ml-2.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-text-2 active:bg-surface-2">
+            <ChevronLeft size={22} />
+          </button>
+        )}
+        <div className="min-w-0 flex-1 truncate text-[13px] font-semibold uppercase tracking-[0.14em] text-text-3">{eyebrow}</div>
+        <AssistantAction />
+      </div>
+      <div className="flex items-end justify-between gap-3 pt-1">
+        <h1 className="min-w-0 font-display text-[32px] font-semibold leading-[1.08]">{title}</h1>
         {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
       </div>
       {children}

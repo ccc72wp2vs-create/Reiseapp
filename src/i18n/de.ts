@@ -494,7 +494,7 @@ export const de = {
     embassyFindHint: 'Adresse und Notfallnummer: auswaertiges-amt.de → Reise und Sicherheit',
     title: 'Notfall',
     eyebrow: 'Wichtige Nummern & Infos',
-    intro: 'Im Notfall direkt anrufen – die Nummern sind kostenlos vom Handy erreichbar.',
+    intro: 'Im Notfall direkt anrufen. Vor der Reise lohnt ein Blick auf die Reise- und Sicherheitshinweise des Auswärtigen Amts.',
     numbers: (c: string | null) => (c ? `Notrufnummern ${c}` : 'Notrufnummern'),
     noNumbers: (c: string | null) =>
       c
@@ -694,6 +694,7 @@ export const de = {
     sheetHint: 'Gilt für alle Mitreisenden. Gebuchte Unterkünfte und Flüge zählen nicht dazu.',
   },
   wallet: {
+    noneYet: 'Noch keine Ausgaben erfasst – Salden von 0 € heißen hier noch nicht „abgerechnet“.',
     matchQuestion: (title: string) => `Gehört das zur Buchung „${title}“?`,
     matchEstimated: 'geschätzt',
     matchLinking: ' – wird verknüpft: Der Betrag zählt nur einmal, die Buchung gilt als bezahlt.',
@@ -774,6 +775,7 @@ export const de = {
     pairCounter: (to: string, from: string) => `hier hat ${from} für ${to} ausgelegt – wird verrechnet`,
     pairRepaid: 'bereits zurückgezahlt',
     allSettled: 'Alle Salden sind ausgeglichen.',
+    noExpensesYet: 'Noch keine Ausgaben erfasst – es gibt noch nichts abzurechnen.',
     recordThis: 'Als erledigt erfassen',
     sortLabel: 'Sortierung',
     sortCreated: 'Zuletzt erfasst',
@@ -1032,7 +1034,7 @@ export const de = {
     when: 'Wann?',
     who: 'Wer kommt mit?',
     step: (n: number) => `Schritt ${n} von 3`,
-    previewEmpty: 'Neue Reise',
+    previewEmpty: 'Dein nächstes Ziel',
     searchLabel: 'Land suchen',
     searchPlaceholder: 'Land oder Insel, z. B. Bali',
     other: (q: string) => `„${q}“ als Ziel verwenden`,
@@ -1388,9 +1390,9 @@ export const de = {
   plans: {
     chooseTitle: 'Neue Reise',
     knowTitle: 'Ich weiß schon wohin und wann',
-    knowText: 'Ziel, Zeitraum und Mitreisende direkt eintragen.',
+    knowText: 'Ziel und Zeitraum stehen fest – direkt anlegen.',
     planTitle: 'Erst gemeinsam planen',
-    planText: 'Ziele sammeln und abstimmen, freie Termine eintragen – daraus wird später die Reise.',
+    planText: 'Erst mit anderen Ziele und Termine abstimmen.',
     createTitle: 'Gemeinsam planen',
     nameLabel: 'Wie nennt ihr den Plan?',
     namePlaceholder: 'z. B. Sommer 2027 oder Wochenende mit Freunden',
@@ -1476,6 +1478,7 @@ export const de = {
     title: 'Benachrichtigungen',
     onTitle: 'Auf diesem Gerät eingeschaltet',
     offTitle: 'Push-Benachrichtigungen',
+    notConfigured: 'Push-Benachrichtigungen sind für diese Installation von TRAVIO nicht eingerichtet. Erinnerungen siehst du weiterhin auf der Startseite.',
     intro: 'TRAVIO meldet sich von selbst – auch wenn die App geschlossen ist. Gilt nur für dieses Gerät.',
     turnOn: 'Einschalten',
     turnOff: 'Auf diesem Gerät ausschalten',

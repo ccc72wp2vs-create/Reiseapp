@@ -850,6 +850,23 @@ test('Freunde einladen: personal link, friend creates an account, status and rev
   await expect(page.getByText('Zurückgezogen').first()).toBeVisible();
 });
 
+test('header: Frag TRAVIO in the page header, back arrow on sub pages, nothing floating over the emergency page', async ({ page }) => {
+  await page.goto('/notfall');
+  await expect(page.getByRole('heading', { name: 'Notfall', exact: true, level: 1 })).toBeVisible();
+  // the assistant sits in the header row, not floating above the call buttons
+  const ask = page.getByRole('button', { name: 'Frag TRAVIO' });
+  await expect(ask).toHaveCount(1);
+  const askBox = await ask.boundingBox();
+  const titleBox = await page.getByRole('heading', { name: 'Notfall', exact: true, level: 1 }).boundingBox();
+  expect(askBox!.y).toBeLessThan(titleBox!.y);
+  await page.getByRole('button', { name: 'Zurück' }).first().click();
+  await expect(page).toHaveURL(/\/mehr$/);
+  // tab roots have no back arrow
+  await expect(page.getByRole('main').getByRole('button', { name: 'Zurück' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Frag TRAVIO' }).click();
+  await expect(page.getByRole('dialog', { name: /Frag TRAVIO/ })).toBeVisible();
+});
+
 test('Mehr with a trip: three groups, no duplicates; "Reiseende" only in the last days', async ({ page }) => {
   const openThailand = async () => {
     await page.goto('/reisen');

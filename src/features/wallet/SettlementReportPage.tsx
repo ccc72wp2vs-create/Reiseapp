@@ -49,7 +49,7 @@ function Report({ snap }: { snap: TripSnapshot }) {
         ? report.transfers.map(
             (x) => `• ${groupLabel(x.fromKey)} → ${groupLabel(x.toKey)}: ${money(x.amountMinor, base)} (${name(x.fromTravelerId)} an ${name(x.toTravelerId)})`,
           )
-        : [`• ${t.wallet.allSettled}`]),
+        : [`• ${snap.expenses.length ? t.wallet.allSettled : t.wallet.noExpensesYet}`]),
       '',
       t.report.byCategory + ':',
       ...report.byCategory.map((c) => `• ${t.expenseCategories[c.category]}: ${money(c.minor, base)}`),
@@ -73,7 +73,7 @@ function Report({ snap }: { snap: TripSnapshot }) {
     w.row(t.report.expenses(report.expenseCount), '', { size: 9, gray: 0.45 });
 
     w.heading(t.report.transfers);
-    if (!report.transfers.length) w.row(t.wallet.allSettled, '');
+    if (!report.transfers.length) w.row(snap.expenses.length ? t.wallet.allSettled : t.wallet.noExpensesYet, '');
     for (const x of report.transfers) {
       w.row(`${groupLabel(x.fromKey)} → ${groupLabel(x.toKey)}`, money(x.amountMinor, base), { bold: true });
       w.row(t.wallet.coupleTransfer(name(x.fromTravelerId), name(x.toTravelerId)), '', { size: 9, gray: 0.45 });
@@ -175,7 +175,11 @@ function Report({ snap }: { snap: TripSnapshot }) {
 
         <SectionTitle>{t.report.transfers}</SectionTitle>
         {report.transfers.length === 0 ? (
-          <Card className="p-5 text-center font-semibold text-success">{t.wallet.allSettled}</Card>
+          snap.expenses.length ? (
+            <Card className="p-5 text-center font-semibold text-success">{t.wallet.allSettled}</Card>
+          ) : (
+            <Card className="p-5 text-center text-text-2">{t.wallet.noExpensesYet}</Card>
+          )
         ) : (
           <ul className="space-y-2.5">
             {report.transfers.map((x) => (

@@ -20,6 +20,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '2.34.0',
+    date: '2026-12-02',
+    items: [
+      { icon: 'sparkles', title: 'Frag TRAVIO oben in der Kopfzeile', text: 'Der Assistent schwebt nicht mehr über Inhalten und dem „+“ – er sitzt jetzt oben rechts auf jeder Seite. Unterseiten haben einen Zurück-Pfeil.' },
+      { icon: 'wallet', title: 'Ruhigere Reisekasse und Tagesplan', text: 'Gesamtausgaben, dein Anteil und Saldo zuerst, letzte Ausgaben weiter oben; im Plan kompakte Filter und „Heute“ im Kalender.' },
+    ],
+  },
+  {
     version: '2.33.0',
     date: '2026-12-01',
     items: [

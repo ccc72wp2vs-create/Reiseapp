@@ -151,13 +151,17 @@ export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cx('skeleton rounded-2xl', className)} />;
 }
 
+/**
+ * Calm empty state: small icon, what the feature is for and how to start.
+ * No dashed frame – it reads as part of the page, not as a missing box.
+ */
 export function EmptyState({ icon, title, text, action }: { icon?: ReactNode; title: string; text?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-[1.75rem] border border-dashed border-line-strong px-6 py-10 text-center">
-      {icon && <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-accent-soft text-accent">{icon}</div>}
-      <h3 className="font-display text-xl font-semibold">{title}</h3>
-      {text && <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-text-2">{text}</p>}
-      {action && <div className="mt-6 flex flex-wrap justify-center gap-3">{action}</div>}
+    <div className="flex flex-col items-center rounded-[1.5rem] bg-surface px-6 py-8 text-center">
+      {icon && <div className="mb-3 grid h-11 w-11 place-items-center rounded-[14px] bg-accent-soft text-accent [&>svg]:h-5 [&>svg]:w-5">{icon}</div>}
+      <h3 className="text-[17px] font-semibold">{title}</h3>
+      {text && <p className="mt-1.5 max-w-sm text-[14px] leading-relaxed text-text-2">{text}</p>}
+      {action && <div className="mt-5 flex flex-wrap justify-center gap-3">{action}</div>}
     </div>
   );
 }
@@ -330,15 +334,18 @@ export function Segmented<T extends string>({
   options,
   className,
   label,
+  size = 'md',
 }: {
   value: T;
   onChange: (v: T) => void;
   options: { value: T; label: ReactNode }[];
   className?: string;
   label?: string;
+  /** 'sm': compact secondary filter (fits its content, 36 px high). */
+  size?: 'md' | 'sm';
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cx('flex rounded-full border border-line bg-surface p-1', className)}>
+    <div role="radiogroup" aria-label={label} className={cx('flex rounded-full border border-line bg-surface p-1', size === 'sm' && 'inline-flex border-transparent bg-surface-2 p-0.5', className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -347,8 +354,10 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition',
-            value === o.value ? 'bg-text text-bg shadow' : 'text-text-2 hover:text-text',
+            size === 'sm'
+              ? 'flex h-8 min-w-[44px] items-center justify-center gap-1 rounded-full px-3 text-[13px] font-semibold transition'
+              : 'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition',
+            value === o.value ? (size === 'sm' ? 'bg-surface text-text shadow-sm' : 'bg-text text-bg shadow') : 'text-text-2 hover:text-text',
           )}
         >
           {o.label}

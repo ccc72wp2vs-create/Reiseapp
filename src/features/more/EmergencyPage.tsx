@@ -20,7 +20,7 @@ const THAI_NUMBERS: { label: string; hint: string; tel: string; icon: ReactNode 
 const PROFILE_NUMBERS: Record<EmergencyProfile, { label: string; hint: string; tel: string; icon: ReactNode }[]> = {
   th: THAI_NUMBERS,
   eu: [{ label: 'Notruf 112', hint: 'Polizei, Feuerwehr und Rettungsdienst – europaweit, kostenlos', tel: '112', icon: <Siren size={20} /> }],
-  tr: [{ label: 'Notruf 112', hint: 'Polizei, Feuerwehr und Rettungsdienst – kostenlos', tel: '112', icon: <Siren size={20} /> }],
+  tr: [{ label: 'Notruf 112', hint: 'Polizei, Feuerwehr und Rettungsdienst', tel: '112', icon: <Siren size={20} /> }],
 };
 
 function CallRow({ label, hint, tel, display, icon }: { label: string; hint: string; tel: string; display?: string; icon: ReactNode }) {

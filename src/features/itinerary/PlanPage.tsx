@@ -101,30 +101,33 @@ function Plan({ snap }: { snap: TripSnapshot }) {
             { value: 'ideas', label: <><Lightbulb size={15} /> {t.ideas.tabIdeas}</> },
           ]}
         />
+        {/* secondary filters in one compact row: day/all · who */}
         {view === 'days' && (
-          <Segmented
-            className="mt-3"
-            value={mode}
-            onChange={setMode}
-            label={t.plan.title}
-            options={[
-              { value: 'day', label: t.plan.day(days.indexOf(selected) + 1) },
-              { value: 'all', label: t.common.all },
-            ]}
-          />
-        )}
-        {view === 'days' && meT && snap.travelers.length > 1 && (
-          <Segmented
-            className="mt-3"
-            value={effectiveWho}
-            onChange={setWhoMode}
-            label={t.who.filter}
-            options={[
-              { value: 'all', label: t.who.filterAll },
-              { value: 'me', label: t.who.filterMe },
-              ...(partner ? [{ value: 'us' as const, label: t.who.filterUs }] : []),
-            ]}
-          />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <Segmented
+              size="sm"
+              value={mode}
+              onChange={setMode}
+              label={t.plan.title}
+              options={[
+                { value: 'day', label: t.plan.day(days.indexOf(selected) + 1) },
+                { value: 'all', label: t.common.all },
+              ]}
+            />
+            {meT && snap.travelers.length > 1 && (
+              <Segmented
+                size="sm"
+                value={effectiveWho}
+                onChange={setWhoMode}
+                label={t.who.filter}
+                options={[
+                  { value: 'all', label: t.who.filterAll },
+                  { value: 'me', label: t.who.filterMe },
+                  ...(partner ? [{ value: 'us' as const, label: t.who.filterUs }] : []),
+                ]}
+              />
+            )}
+          </div>
         )}
       </PageHeader>
 
@@ -134,7 +137,7 @@ function Plan({ snap }: { snap: TripSnapshot }) {
         </Suspense>
       ) : mode === 'day' ? (
         <>
-          <div ref={stripRef} className="no-scrollbar relative mt-4 flex snap-x gap-2 overflow-x-auto px-safe pb-2" role="tablist" aria-label={t.plan.title}>
+          <div ref={stripRef} className="no-scrollbar relative mt-3 flex snap-x gap-1.5 overflow-x-auto px-safe pb-1" role="tablist" aria-label={t.plan.title}>
             {days.map((d, i) => {
               const count = activities.filter((a) => a.date === d && activityVisibleFor(a, who)).length + bookingsOnDate(bookings, d).length;
               const active = d === selected;
@@ -147,14 +150,14 @@ function Plan({ snap }: { snap: TripSnapshot }) {
                   aria-selected={active}
                   onClick={() => select(d)}
                   className={cx(
-                    'flex w-[62px] shrink-0 snap-center flex-col items-center rounded-[1.25rem] border py-2.5 transition',
-                    active ? 'border-transparent bg-text text-bg' : 'border-line bg-surface text-text-2',
+                    'flex w-[54px] shrink-0 snap-center flex-col items-center rounded-[1.1rem] border py-2 transition',
+                    active ? 'border-transparent bg-text text-bg' : isToday ? 'border-accent bg-accent-soft text-text' : 'border-line bg-surface text-text-2',
                   )}
                 >
-                  <span className="text-[11px] font-semibold uppercase tracking-wide opacity-70">{formatWeekday(d)}</span>
-                  <span className="font-display text-[22px] font-semibold leading-tight">{formatDayNum(d)}</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-wide opacity-70">{isToday ? t.common.today : formatWeekday(d)}</span>
+                  <span className="text-[19px] font-semibold leading-tight tabular">{formatDayNum(d)}</span>
                   <span className="text-[10px] opacity-60">{formatMonthShort(d)}</span>
-                  <span className={cx('mt-1 h-1.5 w-1.5 rounded-full', count ? (active ? 'bg-accent' : 'bg-accent') : 'bg-transparent', isToday && !active && 'ring-2 ring-accent/40')} />
+                  <span className={cx('mt-1 h-1.5 w-1.5 rounded-full', count ? 'bg-accent' : 'bg-transparent')} />
                   <span className="sr-only">{t.plan.day(i + 1)}</span>
                 </button>
               );
