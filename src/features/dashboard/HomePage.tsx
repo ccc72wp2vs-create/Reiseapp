@@ -15,7 +15,7 @@ import {
   Star,
   Lock,
 } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { costBucketItems, personCostOverview, remainingMinor, tripCostOverview, type CostBucket } from '../../../shared/costs';
 import {
@@ -140,7 +140,14 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
   useEffect(() => {
     if (newsParams.get('meldungen')) {
       setNewsOpen(true);
-      setNewsParams({}, { replace: true });
+      setNewsParams(
+        (p) => {
+          const n = new URLSearchParams(p);
+          n.delete('meldungen');
+          return n;
+        },
+        { replace: true },
+      );
     }
   }, [newsParams, setNewsParams]);
   const { trip, destinations, bookings, activities } = snap;
@@ -158,7 +165,22 @@ function Dashboard({ snap }: { snap: TripSnapshot }) {
   const homeDest = phase.phase === 'before' ? destinations[0] : phase.phase === 'after' ? null : (where.current ?? where.leaving);
   // Browse the stops in the hero (tap a stop or swipe); null = today's stop.
   const stops = useMemo(() => sortDestinations(destinations), [destinations]);
-  const [viewId, setViewId] = useState<string | null>(null);
+  // Kept in the URL (replace) so that Back from a page opened here returns to
+  // the same browsed stop instead of jumping to today's stop.
+  const viewId = newsParams.get('station');
+  const setViewId = useCallback(
+    (id: string | null) =>
+      setNewsParams(
+        (p) => {
+          const n = new URLSearchParams(p);
+          if (id) n.set('station', id);
+          else n.delete('station');
+          return n;
+        },
+        { replace: true },
+      ),
+    [setNewsParams],
+  );
   const viewed = viewId ? (stops.find((d) => d.id === viewId) ?? null) : null;
   const browsing = !!viewed && viewed.id !== homeDest?.id;
   const heroDest = browsing ? viewed : homeDest;

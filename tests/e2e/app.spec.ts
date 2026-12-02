@@ -380,9 +380,15 @@ test('home hero: tap through the stops and back to today', async ({ page }) => {
   await expect(page.getByText('Weiterreise', { exact: true })).toBeVisible();
   await expect(page.getByText('Kosten in Krabi')).toBeVisible();
   await expect(page.getByText('Währungsrechner')).toHaveCount(0);
+  // Back from a page opened while browsing returns to the same stop
+  await expect(page).toHaveURL(/station=/);
+  await page.goto('/notfall');
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Krabi' })).toBeVisible();
   await page.getByRole('button', { name: 'Heute' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Phuket' })).toBeVisible();
   await expect(page.getByText('In Krabi geplant')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/station=/);
 });
 
 test('receipt split: assign lines to people, tip on everyone, saved as one expense', async ({ page }, info) => {
@@ -692,13 +698,15 @@ test('plan together: chooser, plan with ideas and dates, then turn it into a tri
   await expect(page.getByRole('link', { name: new RegExp(planName) })).toBeVisible();
   await page.getByRole('link', { name: new RegExp(planName) }).click();
 
+  // one person with a period: the preview names that period instead of "no common period"
+  const preview = page.getByText(/\(dein freier Zeitraum\)/);
+  await expect(preview).toBeVisible();
+  const [from, to] = ((await preview.innerText()).match(/\d{2}\.\d{2}\.\d{4}/g) ?? []) as string[];
   await page.getByRole('button', { name: 'Als Reise anlegen' }).last().click();
   const wiz = page.getByRole('dialog', { name: 'Als Reise anlegen' });
-  await expect(wiz.getByRole('heading', { name: 'Wann?' })).toBeVisible();
-  await wiz.getByRole('button', { name: 'Nächster Monat' }).click();
-  await wiz.getByRole('button', { name: /^3\. / }).first().click();
-  await wiz.getByRole('button', { name: /^12\. / }).first().click();
-  await wiz.getByRole('button', { name: 'Weiter' }).click();
+  // the wizard takes over exactly the previewed period and starts at "Wer kommt mit?"
+  await expect(wiz.getByText(`${from} – ${to} · 10 Tage`)).toBeVisible();
+  await expect(wiz.getByRole('heading', { name: 'Wer kommt mit?' })).toBeVisible();
   await wiz.getByLabel('Name der Reise').fill(`Lissabon-Reise ${info.project.name}`);
   await wiz.getByRole('button', { name: 'Reise anlegen' }).click();
   await expect(page).toHaveURL(/\/reise/);
@@ -859,6 +867,29 @@ test('header: Frag TRAVIO in the page header, back arrow on sub pages, nothing f
   const askBox = await ask.boundingBox();
   const titleBox = await page.getByRole('heading', { name: 'Notfall', exact: true, level: 1 }).boundingBox();
   expect(askBox!.y).toBeLessThan(titleBox!.y);
+  // call buttons: number and icon measured against the button's own fill (≥ 4.5:1)
+  const lum = (c: string) => {
+    const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number).map((v) => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => {
+    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((th) => document.documentElement.setAttribute('data-theme', th), theme);
+    const colors = await page.locator('a[href^="tel:"] [data-call-button]').evaluateAll((els) =>
+      els.map((el) => ({ fg: getComputedStyle(el).color, icon: getComputedStyle(el.querySelector('svg')!).color, bg: getComputedStyle(el).backgroundColor })),
+    );
+    expect(colors.length).toBeGreaterThan(3);
+    for (const c of colors) {
+      expect(ratio(c.fg, c.bg), `${theme} text`).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(c.icon, c.bg), `${theme} icon`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
   await page.getByRole('button', { name: 'Zurück' }).first().click();
   await expect(page).toHaveURL(/\/mehr$/);
   // tab roots have no back arrow

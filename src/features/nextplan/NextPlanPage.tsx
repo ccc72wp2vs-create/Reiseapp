@@ -75,6 +75,18 @@ function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot
   const missing = snap.members.filter((m) => !entered.includes(m));
   const common = useMemo(() => (entered.length >= 2 ? commonRanges(avail.filter((a) => a.ranges.length).map((a) => a.ranges), MIN_DAYS, today) : []), [avail, entered.length, today]);
   const topIdea = sorted[0];
+  // The period the "Als Reise anlegen" actions hand to the wizard – and the
+  // preview shows exactly this one. A plan with only one person uses that
+  // person's own longest free period (there is nobody to agree with).
+  const solo = snap.members.length === 1;
+  const proposal = common[0] ?? (solo && mine.length ? commonRanges([mine], MIN_DAYS, today)[0] : undefined);
+  const rangeNote = proposal
+    ? t.plans.toTripRange(`${formatDate(proposal.from)} – ${formatDate(proposal.to)}`, common[0] ? 'common' : 'solo')
+    : solo
+      ? t.plans.toTripNoRangeSolo(MIN_DAYS)
+      : entered.length < 2
+        ? t.plans.toTripNoRangeWaiting
+        : t.plans.toTripNoRangeNoOverlap(MIN_DAYS);
   // Existing rule: most votes; with a tie the earlier suggestion comes first.
   const tie = sorted.length > 1 && sorted[1].votes.length === topIdea.votes.length;
   const [ideaToDelete, setIdeaToDelete] = useState<PlanIdeaDto | null>(null);
@@ -202,7 +214,7 @@ function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot
                         {voters && ` · ${voters}`}
                       </p>
                       {isOwner && (
-                        <button type="button" disabled={!online} onClick={() => createFrom(i, common[0])} className="mt-1 text-[13px] font-semibold text-accent disabled:opacity-50">
+                        <button type="button" disabled={!online} onClick={() => createFrom(i, proposal)} className="mt-1 text-[13px] font-semibold text-accent disabled:opacity-50">
                           {t.nextPlan.createTripWith}
                         </button>
                       )}
@@ -290,12 +302,12 @@ function Plan({ snap, setSnap }: { snap: TripSnapshot; setSnap: (s: TripSnapshot
 
         {isPlan && isOwner && (
           <section className="space-y-3">
-            <Button block icon={<Plane size={17} />} disabled={!online} onClick={() => createFrom(undefined, common[0])}>
+            <Button block icon={<Plane size={17} />} disabled={!online} onClick={() => createFrom(undefined, proposal)}>
               {t.plans.toTrip}
             </Button>
             <p className="text-center text-[12px] leading-snug text-text-3">
               {topIdea ? t.plans.toTripIdea(topIdea.title, tie) : t.plans.toTripNoIdea}{' '}
-              {common[0] ? t.plans.toTripRange(`${formatDate(common[0].from)} – ${formatDate(common[0].to)}`) : t.plans.toTripNoRange}{' '}
+              {rangeNote}{' '}
               {t.plans.toTripReview}
             </p>
             <Button block variant="ghost" icon={<Trash2 size={16} />} disabled={!online} onClick={() => setDeleting(true)}>

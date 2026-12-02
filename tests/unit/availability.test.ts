@@ -19,6 +19,14 @@ describe('availability', () => {
       { from: '2027-05-10', to: '2027-05-12', days: 3 },
     ]);
   });
+  it('two people: overlapping periods give the shared part, separate periods give nothing', () => {
+    const a = [{ from: '2027-07-01', to: '2027-07-21' }];
+    expect(commonRanges([a, [{ from: '2027-07-10', to: '2027-07-31' }]], 5, '2027-01-01')).toEqual([{ from: '2027-07-10', to: '2027-07-21', days: 12 }]);
+    expect(commonRanges([a, [{ from: '2027-08-01', to: '2027-08-20' }]], 5, '2027-01-01')).toEqual([]);
+  });
+  it('one person: their own free period (used for plans nobody else is in)', () => {
+    expect(commonRanges([[{ from: '2027-07-01', to: '2027-07-21' }]], 5, '2026-12-02')).toEqual([{ from: '2027-07-01', to: '2027-07-21', days: 21 }]);
+  });
   it('ignores the past and short overlaps', () => {
     expect(commonRanges([[{ from: '2027-01-01', to: '2027-01-10' }]], 5, '2027-01-08')).toEqual([]);
     expect(commonRanges([], 1)).toEqual([]);

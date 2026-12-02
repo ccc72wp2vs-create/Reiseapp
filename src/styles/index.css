@@ -64,6 +64,8 @@
   --warn-soft: rgb(242 180 90 / 0.14);
   --danger: #ff7a85;
   --danger-soft: rgb(255 122 133 / 0.14);
+  /* Text/icons on solid --danger (emergency call buttons): 6.8:1 */
+  --danger-ink: #101b33;
   --info: #8ea8ff;
   --info-soft: rgb(142 168 255 / 0.14);
   --success: #5fd99a;
@@ -94,6 +96,7 @@
   --warn-soft: rgb(214 140 30 / 0.14);
   --danger: #c4323f;
   --danger-soft: rgb(196 50 63 / 0.1);
+  --danger-ink: #ffffff; /* 5.4:1 on #c4323f */
   --info: #3d5bd9;
   --info-soft: rgb(61 91 217 / 0.1);
   --success: #1d8a55;
@@ -130,6 +133,7 @@
   --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-success: var(--success);

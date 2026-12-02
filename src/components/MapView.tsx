@@ -113,6 +113,8 @@ export function MapView({
   const [libFailed, setLibFailed] = useState(false);
   /** No base-map tile has loaded (yet): failed, blocked or far too slow. */
   const [tilesMissing, setTilesMissing] = useState(false);
+  /** At least one base-map tile is on screen (offline: from the browser cache). */
+  const [tilesShown, setTilesShown] = useState(false);
   const [zoomTick, setZoomTick] = useState(0);
   const refit = useRef<(() => void) | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -140,6 +142,7 @@ export function MapView({
         .on('tileload', () => {
           loaded++;
           setTilesMissing(false);
+          setTilesShown(true);
         })
         .addTo(map);
       timer = setTimeout(() => {
@@ -228,9 +231,9 @@ export function MapView({
     );
   }
 
-  const notice = !online ? t.explore.mapOfflineBase : tilesMissing ? t.explore.mapBaseMissing : null;
+  const notice = !online ? (tilesShown ? t.explore.mapOfflineCached : t.explore.mapOfflineBase) : tilesMissing ? t.explore.mapBaseMissing : null;
   return (
-    <div className={cx('relative isolate overflow-hidden rounded-[1.5rem] border border-line', className)} data-basemap={notice ? 'missing' : 'ok'}>
+    <div className={cx('relative isolate overflow-hidden rounded-[1.5rem] border border-line', className)} data-basemap={tilesShown && !tilesMissing ? 'ok' : 'missing'}>
       <div ref={el} className="travio-map absolute inset-0" />
       {!ready && <Skeleton className="absolute inset-0 rounded-none" />}
       {ready && notice && (

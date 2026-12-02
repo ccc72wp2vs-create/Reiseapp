@@ -88,7 +88,7 @@ function Feedback({ snap }: { snap: TripSnapshot }) {
           ...(appTouched ? { app: { helpful, missing: missing.trim() || null, again: again || null } } : {}),
         }),
       );
-      toast(t.feedback.thanks);
+      toast(nothingAnswered ? t.feedback.thanksEmpty : t.feedback.thanks);
       navigate('/rueckblick');
     } catch (e) {
       toast.error(e);

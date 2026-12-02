@@ -25,7 +25,7 @@ const PROFILE_NUMBERS: Record<EmergencyProfile, { label: string; hint: string; t
 
 function CallRow({ label, hint, tel, display, icon }: { label: string; hint: string; tel: string; display?: string; icon: ReactNode }) {
   const button = (
-    <span className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-danger px-4 text-[15px] font-bold tabular text-white">
+    <span data-call-button className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-danger px-4 text-[15px] font-bold tabular text-danger-ink">
       <Phone size={15} /> {display ?? tel}
     </span>
   );
