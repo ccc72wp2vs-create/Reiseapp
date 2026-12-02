@@ -798,6 +798,11 @@ export const de = {
     copyFailed: 'Kopieren nicht möglich',
     paidRecord: 'Bezahlt – als erledigt erfassen',
     recorded: 'Rückzahlung erfasst',
+    duplicateSettlement: (from: string, to: string, amount: string, date: string) =>
+      `${from} → ${to} über ${amount} ist am ${date} schon erfasst. Wurde wirklich ein zweites Mal überwiesen?`,
+    reverseSettlement: (from: string, to: string, amount: string, date: string) =>
+      `Das wäre die Gegenbuchung zu ${to} → ${from} über ${amount} vom ${date}. Wurde jene Überweisung doppelt erfasst? Dann lösch den doppelten Eintrag in der Kasse unter Verlauf – statt Geld zurückzubuchen.`,
+    recordAnyway: 'Trotzdem erfassen',
     noPaymentDetails: (n: string) => `Für ${n} sind keine Zahlungsdaten hinterlegt. Unter Mehr → Reiseübersicht → Reisegruppe → Stift-Symbol kann PayPal.me oder IBAN ergänzt werden.`,
     payHint: 'Nach dem Überweisen auf „Bezahlt“ tippen – dann wird die Rückzahlung erfasst und die Salden aktualisiert.',
     payHintViewer: 'Rückzahlungen können nur Mitglieder mit Bearbeitungsrecht erfassen.',

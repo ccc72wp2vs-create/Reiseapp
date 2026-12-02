@@ -1,13 +1,14 @@
 import { Check, Copy, ExternalLink } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { minorToDecimalString } from '../../../shared/money';
+import { CONFIRM_DELAY_MS, findDuplicateSettlement, findReverseSettlement } from '../../../shared/settlementGuard';
 import { todayIn } from '../../../shared/trip';
 import type { TripSnapshot } from '../../../shared/types';
 import { toast } from '../../components/toast';
 import { Button, Sheet } from '../../components/ui';
 import { t } from '../../i18n';
 import { errorMessage, http } from '../../lib/api';
-import { money } from '../../lib/format';
+import { formatDate, money } from '../../lib/format';
 import { tripStore, useOnline } from '../../lib/store';
 
 export interface PayRequest {
@@ -48,16 +49,34 @@ export default function PaySheet({ snap, req, canRecord, onClose }: { snap: Trip
     }
   }
 
+  const date = todayIn(snap.destinations[0]?.timezone ?? snap.trip.homeTimezone);
+  const draft = { fromTravelerId: req.fromTravelerId, toTravelerId: req.toTravelerId, amountMinor: req.amountMinor, currency: base, date };
+  const dup = findDuplicateSettlement(snap.settlements, draft);
+  const rev = dup ? undefined : findReverseSettlement(snap.settlements, draft);
+  const warning = dup
+    ? t.wallet.duplicateSettlement(from?.name ?? '?', to?.name ?? '?', money(dup.amountMinor, dup.currency), formatDate(dup.date))
+    : rev
+      ? t.wallet.reverseSettlement(from?.name ?? '?', to?.name ?? '?', money(rev.amountMinor, rev.currency), formatDate(rev.date))
+      : null;
+  const [confirmed, setConfirmed] = useState(false);
+  // Synchronous lock: a fast double tap must not send two requests before re-render.
+  const sending = useRef(false);
+  // A double tap must not confirm the warning it just raised.
+  const warnedAt = useRef(0);
+
   async function record() {
+    if (sending.current) return;
+    if (warning && !confirmed) {
+      warnedAt.current = Date.now();
+      return setConfirmed(true);
+    }
+    if (warning && Date.now() - warnedAt.current < CONFIRM_DELAY_MS) return;
+    sending.current = true;
     setBusy(true);
     try {
       await tripStore.mutate(() =>
         http.post(`/trips/${snap.trip.id}/settlements`, {
-          fromTravelerId: req.fromTravelerId,
-          toTravelerId: req.toTravelerId,
-          amountMinor: req.amountMinor,
-          currency: base,
-          date: todayIn(snap.destinations[0]?.timezone ?? snap.trip.homeTimezone),
+          ...draft,
           notes: purpose,
         }),
       );
@@ -66,6 +85,7 @@ export default function PaySheet({ snap, req, canRecord, onClose }: { snap: Trip
     } catch (e) {
       toast(errorMessage(e), 'error');
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -83,12 +103,17 @@ export default function PaySheet({ snap, req, canRecord, onClose }: { snap: Trip
       title={t.wallet.payNowTitle(to?.name ?? '?')}
       footer={
         canRecord ? (
-          <Button block loading={busy} disabled={!online} icon={<Check size={18} />} onClick={() => void record()}>
-            {t.wallet.paidRecord}
+          <Button block variant={warning && confirmed ? 'danger' : 'primary'} loading={busy} disabled={!online} icon={<Check size={18} />} onClick={() => void record()}>
+            {warning && confirmed ? t.wallet.recordAnyway : t.wallet.paidRecord}
           </Button>
         ) : undefined
       }
     >
+      {canRecord && warning && (
+        <p role="alert" className="mb-4 rounded-2xl bg-warn-soft px-4 py-3 text-[14px] font-medium text-warn">
+          {warning}
+        </p>
+      )}
       <div className="rounded-[1.25rem] bg-surface p-4">
         <p className="text-[13px] text-text-3">{t.wallet.pairOwes(from?.name ?? '?', to?.name ?? '?')}</p>
         <p className="font-display text-[30px] font-semibold tabular">{money(req.amountMinor, base)}</p>

@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { convertMinor, minorToInput, normalizeRate, parseAmount } from '../../../shared/money';
+import { CONFIRM_DELAY_MS, findDuplicateSettlement, findReverseSettlement } from '../../../shared/settlementGuard';
 import { todayIn } from '../../../shared/trip';
 import { useTrip } from '../../components/AppShell';
 import { MoneyField } from '../../components/inputs';
@@ -7,7 +8,7 @@ import { toast } from '../../components/toast';
 import { Button, Field, Input, SelectField, Sheet, TextAreaField, TextField } from '../../components/ui';
 import { t } from '../../i18n';
 import { errorMessage, http } from '../../lib/api';
-import { money } from '../../lib/format';
+import { formatDate, money } from '../../lib/format';
 import { tripStore, useOnline } from '../../lib/store';
 import { suggestedRate } from './ExpenseSheet';
 
@@ -40,6 +41,21 @@ export default function SettlementSheet({
   const needsRate = form.currency !== base;
   const stored = needsRate ? suggestedRate(exchangeRates, expenses, form.currency, form.date) : null;
   const rate = needsRate ? normalizeRate(form.rate) : '1';
+  const name = (id: string) => travelers.find((x) => x.id === id)?.name ?? '?';
+  const draft = amountMinor ? { fromTravelerId: form.from, toTravelerId: form.to, amountMinor, currency: form.currency, date: form.date } : null;
+  const dup = draft ? findDuplicateSettlement(snap!.settlements, draft) : undefined;
+  const rev = draft && !dup ? findReverseSettlement(snap!.settlements, draft) : undefined;
+  const warning = dup
+    ? t.wallet.duplicateSettlement(name(form.from), name(form.to), money(dup.amountMinor, dup.currency), formatDate(dup.date))
+    : rev
+      ? t.wallet.reverseSettlement(name(form.from), name(form.to), money(rev.amountMinor, rev.currency), formatDate(rev.date))
+      : null;
+  // The user confirms the exact warning shown; any change to the entry asks again.
+  const [confirmedFor, setConfirmedFor] = useState<string | null>(null);
+  const confirmed = !!warning && confirmedFor === warning;
+  const sending = useRef(false);
+  // A double tap must not confirm the warning it just raised.
+  const warnedAt = useRef(0);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -47,6 +63,13 @@ export default function SettlementSheet({
     if (!amountMinor || amountMinor <= 0) return setError(t.errors.invalidAmount);
     if (form.from === form.to) return setError(t.errors.validation);
     if (needsRate && !rate) return setError(`${t.wallet.rate}: ${t.errors.validation}`);
+    if (sending.current) return;
+    if (warning && !confirmed) {
+      warnedAt.current = Date.now();
+      return setConfirmedFor(warning);
+    }
+    if (warning && Date.now() - warnedAt.current < CONFIRM_DELAY_MS) return;
+    sending.current = true;
     setBusy(true);
     try {
       const usedStored = stored && rate === stored.rate;
@@ -66,6 +89,7 @@ export default function SettlementSheet({
     } catch (err) {
       setError(errorMessage(err));
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -80,14 +104,24 @@ export default function SettlementSheet({
           <Button variant="secondary" block onClick={onClose}>
             {t.common.cancel}
           </Button>
-          <Button block type="submit" form="settlement-form" loading={busy} disabled={!online}>
-            {t.common.save}
+          <Button block type="submit" form="settlement-form" variant={confirmed ? 'danger' : 'primary'} loading={busy} disabled={!online}>
+            {confirmed ? t.wallet.recordAnyway : t.common.save}
           </Button>
         </>
       }
     >
       <form id="settlement-form" onSubmit={submit} className="space-y-4" noValidate>
-        <p className="rounded-2xl bg-info-soft px-4 py-3 text-[14px] text-info">{t.wallet.settlementNote}</p>
+        {warning && confirmedFor === warning ? (
+          <p
+            role="alert"
+            ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
+            className="rounded-2xl bg-warn-soft px-4 py-3 text-[14px] font-medium text-warn"
+          >
+            {warning}
+          </p>
+        ) : (
+          <p className="rounded-2xl bg-info-soft px-4 py-3 text-[14px] text-info">{t.wallet.settlementNote}</p>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <SelectField label={t.wallet.from} value={form.from} onChange={(e) => set('from', e.target.value)}>
             {travelers.map((x) => (
